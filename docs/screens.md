@@ -1,7 +1,7 @@
 # Check-in SOS Family: screen inventory (single source of truth)
 
-> **Status: proposal.** The apps in this repo still show the original four-role version. Once this is agreed, the apps
-> change to match it.
+> **Status: agreed, being built.** The apps still show parts of the original four-role version until the steps in
+> [`intent.md`](../intent.md) are done.
 
 Anyone can check in, and anyone can follow a loved one. Family are told when a check-in scores below 70 or is missed.
 There are no neighbours, hospitals, acknowledgements, countdowns or escalation.
