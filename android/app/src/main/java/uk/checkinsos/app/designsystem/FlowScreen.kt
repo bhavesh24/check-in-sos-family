@@ -9,6 +9,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -25,6 +27,8 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
@@ -38,7 +42,8 @@ import androidx.compose.ui.unit.dp
 /**
  * Standard screen: top app bar (title `screen.title`, up button `nav.back` unless [onBack] is null),
  * optional step progress, scrolling content, then the progress indicator or error ([onRetry] adds "Try again").
- * The actions are pinned at the bottom.
+ * The actions are pinned at the bottom. With [opensAtEnd] it opens scrolled to the end, and content added
+ * at the top leaves what is on screen in place.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -51,6 +56,7 @@ fun FlowScreen(
     isLoading: Boolean = false,
     errorMessage: String? = null,
     onRetry: (() -> Unit)? = null,
+    opensAtEnd: Boolean = false,
     actions: (@Composable ColumnScope.() -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
@@ -90,7 +96,7 @@ fun FlowScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(padding)
-                .verticalScroll(rememberScrollState())
+                .verticalScroll(rememberScrollState(), reverseScrolling = opensAtEnd)
                 .padding(Dimens.spacing),
         ) {
             if (step != null && totalSteps != null) StepProgress(step, totalSteps)
@@ -105,8 +111,12 @@ fun FlowScreen(
                 )
             }
             if (errorMessage != null) {
-                ErrorBanner(errorMessage)
-                if (onRetry != null) SecondaryButton("Try again", "error.retry", onClick = onRetry)
+                val requester = remember { BringIntoViewRequester() }
+                LaunchedEffect(errorMessage) { requester.bringIntoView() }
+                Column(Modifier.bringIntoViewRequester(requester), verticalArrangement = Arrangement.spacedBy(24.dp)) {
+                    ErrorBanner(errorMessage)
+                    if (onRetry != null) SecondaryButton("Try again", "error.retry", onClick = onRetry)
+                }
             }
         }
     }

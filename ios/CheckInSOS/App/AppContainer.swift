@@ -9,6 +9,8 @@ final class AppContainer {
     static let uiTestingArgument = "-ui-testing"
     /// With `-ui-testing`: each kind of request fails once, then works.
     static let offlineFirstTryArgument = "-offline-first-try"
+    /// With `-ui-testing`: timelines come 5 events at a time.
+    static let smallPagesArgument = "-small-pages"
 
     let time: any TimeProvider
     let timeZone: TimeZone
@@ -32,7 +34,9 @@ final class AppContainer {
     static func make(arguments: [String]) -> AppContainer {
         if arguments.contains(uiTestingArgument) {
             let now = MockFixtures.fixedNow
-            return AppContainer(source: MockDataSource(now: now, offlineFirstTry: arguments.contains(offlineFirstTryArgument)),
+            let source = MockDataSource(now: now, offlineFirstTry: arguments.contains(offlineFirstTryArgument),
+                                        timelinePageSize: arguments.contains(smallPagesArgument) ? 5 : 50)
+            return AppContainer(source: source,
                                 time: FixedTimeProvider(now), timeZone: TimeZone(identifier: "UTC")!, region: "GB")
         }
         return AppContainer(source: MockDataSource(now: Date()), time: SystemTimeProvider(), timeZone: .current,
@@ -63,14 +67,19 @@ final class AppContainer {
         InviteViewModel(createInvite: CreateInvite(family: family), time: time, timeZone: timeZone)
     }
 
-    func makeLovedOnes(onSelect: @escaping (String) -> Void) -> LovedOnesViewModel {
+    func makeLovedOnes(onAdd: @escaping () -> Void, onSelect: @escaping (String) -> Void) -> LovedOnesViewModel {
         LovedOnesViewModel(getLovedOnes: GetLovedOnes(lovedOnes: lovedOnes), time: time, timeZone: timeZone,
-                           onSelect: onSelect)
+                           onAdd: onAdd, onSelect: onSelect)
+    }
+
+    func makeAddLovedOne(onFollowed: @escaping (String) -> Void) -> AddLovedOneViewModel {
+        AddLovedOneViewModel(follow: FollowLovedOne(lovedOnes: lovedOnes), onFollowed: onFollowed)
     }
 
     func makeStatus(personId: String, onTimeline: @escaping (String) -> Void,
                     onUnlinked: @escaping () -> Void) -> StatusViewModel {
         StatusViewModel(personId: personId, getStatus: GetLovedOneStatus(lovedOnes: lovedOnes),
+                        setMissedAfter: SetMissedAfter(lovedOnes: lovedOnes), stopFollowing: StopFollowing(lovedOnes: lovedOnes),
                         time: time, timeZone: timeZone, onTimeline: onTimeline, onUnlinked: onUnlinked)
     }
 

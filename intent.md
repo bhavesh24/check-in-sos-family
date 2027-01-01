@@ -40,11 +40,11 @@ The layers and rules in `CLAUDE.md` stay. What changes:
 | 2 | **Remove the neighbour and hospital flows**, Edit neighbour, the countdown, the emergency sheet and the demo links | A smaller app with two Home cards |
 | 3 | **New domain and mock data** and two flow themes (3a), then the new errors with "Try again" and loading states (3b) | Loved ones show the new mock people |
 | 4 | **Checking in and My family**: Check-in, Score, My family, Invite. Home gets its final first three cards; its greeting, the last check-in and Alerts come in step 6 | Check in, make a code, remove someone |
-| 5 | **Loved ones**: list, add by code, Current status, missed check-in hours, stop following, Timeline with "Show earlier" | Follow someone with a code |
+| 5 | **Loved ones**: list, add by code, Current status, missed check-in hours, stop following, Timeline with "Show earlier". Asking for notification permission comes in step 9 | Follow someone with a code |
 | 6 | **Alerts and the new Home** | All five cards except Settings |
 | 7 | **Signing in and Settings** on mock data, including sign-out and deleting the account | The full app, on mock data |
 | 8 | **Connect to the backend**: API repositories, Firebase sign-in with the emulator | Two simulators or emulators linked through the local backend |
-| 9 | **Notifications**: push registration, opening a push, the daily reminder | Reminders work; push needs a real Firebase project |
+| 9 | **Notifications**: push registration, opening a push, the daily reminder, asking for permission | Reminders work; push needs a real Firebase project |
 
 Step 8 may be split in two if it gets too big to review.
 

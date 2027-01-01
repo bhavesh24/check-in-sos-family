@@ -16,10 +16,13 @@ final class NavigationTests: UITestCase {
         robot.back(to: HomeRobot.self).assertShown()
     }
 
-    func testBackFromFamilyScreens() {
+    func testBackFromLovedOnesScreens() {
         let robot = home.openLovedOnes().openStatus("p-1", name: "Margaret Wilson").openTimeline()
-        robot.back(to: FamilyRobot.self).assertTitle("Margaret Wilson")
-        robot.back(to: FamilyRobot.self).assertLovedOnesShown()
+        robot.back(to: LovedOnesRobot.self).assertTitle("Margaret Wilson")
+        robot.back(to: LovedOnesRobot.self).assertLovedOnesShown()
+        robot.tap("lovedOnes.add")
+        robot.assertTitle("Add a loved one")
+        robot.back(to: LovedOnesRobot.self).assertLovedOnesShown()
         robot.back(to: HomeRobot.self).assertShown()
     }
 }

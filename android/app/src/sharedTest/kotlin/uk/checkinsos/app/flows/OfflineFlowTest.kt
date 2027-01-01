@@ -1,5 +1,6 @@
 package uk.checkinsos.app.flows
 
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsSelected
 import org.junit.Test
 import uk.checkinsos.app.AppContainer
@@ -21,6 +22,38 @@ class OfflineFlowTest : FlowTest() {
         robot.assertMissing("timeline.empty")
         robot.retryAfterOffline()
         robot.assertTimeline(listOf("You were alerted: missed check-in" to "Today, 03:00"))
+    }
+
+    @Test fun anErrorScrollsIntoView() {
+        val robot = home.openLovedOnes()
+        robot.retryAfterOffline()
+        robot.tap("lovedOnes.row.p-1")
+        robot.retryAfterOffline()
+        robot.chooseMissedAfter(6)
+        robot.waitFor("error.message").assertIsDisplayed()
+    }
+
+    @Test fun addingHoursAndStoppingCanBeSentAgain() {
+        val offline = "Can't connect. Check your internet and try again."
+        val robot = home.openLovedOnes()
+        robot.retryAfterOffline()
+        robot.add("ABCDE-12345")
+        robot.assertText("error.message", offline)
+        robot.assertFieldValue("redeem.code", "ABCDE-12345")
+        robot.tap("redeem.submit")
+        robot.retryAfterOffline() // Joan's status
+        robot.assertTitle("Joan Price")
+
+        robot.chooseMissedAfter(6)
+        robot.assertText("error.message", offline)
+        robot.assertMissing("error.retry")
+        robot.assertMissedAfter(24)
+        robot.chooseMissedAfter(6).assertMissedAfter(6)
+
+        robot.stopFollowing("Joan Price")
+        robot.assertText("error.message", offline)
+        robot.stopFollowing("Joan Price").assertLovedOnesShown()
+        robot.assertMissing("lovedOnes.row.p-4")
     }
 
     @Test fun tryAgainInMyFamily() {

@@ -10,6 +10,7 @@ enum Route: Hashable {
     case invite
     // Loved ones
     case lovedOnes
+    case addLovedOne
     case status(personId: String)
     case timeline(personId: String)
 }
@@ -19,7 +20,7 @@ extension Route {
     var flow: AppFlow {
         switch self {
         case .checkIn, .score, .family, .invite: .aboutMe
-        case .lovedOnes, .status, .timeline: .lovedOnes
+        case .lovedOnes, .addLovedOne, .status, .timeline: .lovedOnes
         }
     }
 }
@@ -81,7 +82,12 @@ struct RootView: View {
             InviteView(viewModel: container.makeInvite())
 
         case .lovedOnes:
-            LovedOnesView(viewModel: container.makeLovedOnes { router.push(.status(personId: $0)) })
+            LovedOnesView(viewModel: container.makeLovedOnes(
+                onAdd: { router.push(.addLovedOne) },
+                onSelect: { router.push(.status(personId: $0)) }))
+        case .addLovedOne:
+            AddLovedOneView(viewModel: container.makeAddLovedOne(
+                onFollowed: { router.replaceTop(with: .status(personId: $0)) }))
         case let .status(id):
             StatusView(viewModel: container.makeStatus(
                 personId: id,

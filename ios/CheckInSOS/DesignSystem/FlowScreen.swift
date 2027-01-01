@@ -13,6 +13,27 @@ struct FlowScreen<Content: View, Actions: View>: View {
     @ViewBuilder var actions: Actions
 
     var body: some View {
+        ScrollViewReader { proxy in
+            scrollingContent
+                .onChange(of: errorMessage) { _, message in
+                    if message != nil { proxy.scrollTo(Self.errorID, anchor: .bottom) }
+                }
+        }
+        .safeAreaInset(edge: .bottom) {
+            if Actions.self != EmptyView.self {
+                VStack(spacing: 12) { actions }
+                    .padding(Theme.spacing)
+                    .background(Theme.background)
+                    .accessibilityElement(children: .contain)
+                    .accessibilityIdentifier("actionBar")
+            }
+        }
+        .background(Theme.background)
+    }
+
+    private static var errorID: String { "FlowScreen.error" }
+
+    private var scrollingContent: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 24) {
                 if let step, let totalSteps {
@@ -27,27 +48,20 @@ struct FlowScreen<Content: View, Actions: View>: View {
                         .accessibilityIdentifier("loading")
                 }
                 if let errorMessage {
-                    ErrorBanner(message: errorMessage)
-                    if let onRetry {
-                        Button("Try again") { Task { await onRetry() } }
-                            .buttonStyle(.secondary)
-                            .accessibilityIdentifier("error.retry")
+                    VStack(alignment: .leading, spacing: 24) {
+                        ErrorBanner(message: errorMessage)
+                        if let onRetry {
+                            Button("Try again") { Task { await onRetry() } }
+                                .buttonStyle(.secondary)
+                                .accessibilityIdentifier("error.retry")
+                        }
                     }
+                    .id(Self.errorID)
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(Theme.spacing)
         }
-        .safeAreaInset(edge: .bottom) {
-            if Actions.self != EmptyView.self {
-                VStack(spacing: 12) { actions }
-                    .padding(Theme.spacing)
-                    .background(Theme.background)
-                    .accessibilityElement(children: .contain)
-                    .accessibilityIdentifier("actionBar")
-            }
-        }
-        .background(Theme.background)
     }
 }
 

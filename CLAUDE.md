@@ -23,19 +23,19 @@ This file holds what you need day to day.
 
 Rules:
 - Domain never imports UI frameworks or the Data layer. Repositories are protocols/interfaces in Domain, and Data implements them.
-- **Use cases do one action each** (`SubmitCheckIn`, `GetFamily`, `RemoveFamilyMember`, `CreateInvite`, `GetLovedOnes`, `GetLovedOneStatus`, `GetTimeline`).
+- **Use cases do one action each** (`SubmitCheckIn`, `GetFamily`, `RemoveFamilyMember`, `CreateInvite`, `GetLovedOnes`, `GetLovedOneStatus`, `FollowLovedOne`, `SetMissedAfter`, `StopFollowing`, `GetTimeline`).
   - Swift calls them with `callAsFunction`; Kotlin uses `operator fun invoke`.
   - Repositories and use cases are `async throws` on iOS and `suspend` on Android.
 - **Domain services:**
   - `ScoreThreshold`: 70 and above is good. It only chooses colours and copy; the server works out scores and alerts.
   - `TimeProvider`: an injectable clock. On iOS it isn't called `Clock`, which would clash with Swift's protocol.
-- **Errors:** `DomainError` (Swift) and `DomainException` (Kotlin), each with `notFound` and `offline`/`Offline`. `DisplayText.error` turns them into copy.
+- **Errors:** `DomainError` (Swift) and `DomainException` (Kotlin), each with `notFound`, `offline`/`Offline` and three for codes. `DisplayText.error` turns them into copy; `DisplayText.codeError` does it for the code field.
   - Current status and Timeline report `notFound` as "unlinked", and the router goes back to Loved ones.
-- **Loading:** `isLoading` is true only while there is nothing to show yet, or after "Try again"; other reloads are quiet. `FlowScreen` draws `loading`, `error.message` and, when given `onRetry`, `error.retry`. Pass `onRetry` only when loading failed: after a failed action, its own button is the way to try again.
+- **Loading:** `isLoading` is true only while there is nothing to show yet, or after "Try again"; other reloads are quiet. `FlowScreen` draws `loading`, `error.message` and, when given `onRetry`, `error.retry`. Pass `onRetry` only when loading failed: after a failed action, its own button is the way to try again. An error scrolls into view.
 - **Data:** `MockDataSource` is an in-memory store (a Swift `actor`; a Kotlin class) that stands in for the server, seeded from `MockFixtures`.
   - `ScoreCalculator` lives here: a **placeholder** formula (Good+Pleasant = 76, Ill+Anxious = 38).
   - `MockFixtures.fixedNow` / `FIXED_NOW` = 2026-01-15T09:00:00Z.
-  - The people the user follows are `p-1` to `p-3`.
+  - The people the user follows are `p-1` to `p-3`. Entering `ABCDE-12345` adds `p-4` Joan Price.
   - The family who are told about the user starts as `l-1` Priya Shah. Without family, a low score alerts nobody.
 - **Checking in:** each Check-in screen makes one id and reuses it when sending fails. The server (and the mock) answers a repeated id with the first result, so family are never alerted twice.
 - **Presentation:**
@@ -55,6 +55,7 @@ Rules:
 - **DI:** a manual composition root (`AppContainer`) wires everything through constructor injection; there's no DI framework.
   - Test mode uses fresh mock data, `FixedTimeProvider(fixedNow)`, UTC and the UK region. On iOS that's the `-ui-testing` launch argument; on Android it's a test `AppContainer`.
   - Adding `-offline-first-try` (iOS) or `forTesting(offlineFirstTry = true)` (Android) makes each kind of request fail once, then work.
+  - Adding `-small-pages` (iOS) or `forTesting(smallPages = true)` (Android) gives timelines 5 events at a time instead of 50.
 - **UI conventions:** every interactive element gets the test ID listed in `docs/screens.md`, via `accessibilityIdentifier` on iOS and `Modifier.testTag` on Android.
   - UI tests use robot (page-object) helpers.
   - Flow themes: each screen belongs to an `AppFlow`, "About me" (teal) or "Loved ones" (purple), and takes its colours (`docs/screens.md`, "Flow themes"). iOS applies `.flowTheme(route.flow)` in `RootView` and components read `@Environment(\.flowTheme)`; Android wraps each destination in `FlowTheme(flow)` (`themed<Route>(flow)` in `AppNavHost`) and components read `AppTheme.colors`. Never use a static teal `primary` in a component.
@@ -62,7 +63,7 @@ Rules:
   - iOS XCUITest gotchas, all handled in `CheckInSOSUITests/Robots/Robot.swift`:
     - Choices hidden under the pinned action bar must be scrolled clear first (`tapAboveBar`).
     - The audit fails contrast for content scrolled under the glass navigation bar, so `audit()` scrolls to the top first.
-    - Landscape (`LandscapeTests`): the short height cuts choices in half under the opaque pinned bar, and the audit flags that as contrast; `audit(ignoringCutByBar: true)` ignores only elements crossing the top edge of `actionBar` (the bar container), so the bar's own buttons are still audited.
+    - Landscape (`LandscapeTests`): the short height cuts choices in half under the opaque pinned bar, and the audit flags that as contrast; `audit(ignoringCutByBar: true)` ignores only elements crossing the top edge of `actionBar` (the bar container), so the bar's own buttons are still audited. Current status with a trend chart needs it in portrait too.
     - Text in rows must wrap (`fixedSize(horizontal: false, vertical: true)`, vertical-axis `TextField`), or the audit reports "Text clipped".
 
 ## Commands

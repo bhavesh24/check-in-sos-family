@@ -16,9 +16,10 @@ import uk.checkinsos.app.AppContainer
 import uk.checkinsos.app.designsystem.AppFlow
 import uk.checkinsos.app.designsystem.CheckInTheme
 import uk.checkinsos.app.designsystem.FlowTheme
-import uk.checkinsos.app.feature.family.lovedones.LovedOnesScreen
-import uk.checkinsos.app.feature.family.status.StatusScreen
-import uk.checkinsos.app.feature.family.timeline.TimelineScreen
+import uk.checkinsos.app.feature.lovedones.add.AddLovedOneScreen
+import uk.checkinsos.app.feature.lovedones.list.LovedOnesScreen
+import uk.checkinsos.app.feature.lovedones.status.StatusScreen
+import uk.checkinsos.app.feature.lovedones.timeline.TimelineScreen
 import uk.checkinsos.app.feature.home.HomeScreen
 import uk.checkinsos.app.feature.aboutme.checkin.CheckInScreen
 import uk.checkinsos.app.feature.aboutme.invite.InviteScreen
@@ -76,9 +77,22 @@ fun AppNavHost(container: AppContainer, navController: NavHostController = remem
 
         // Loved ones
         themed<Routes.LovedOnes>(AppFlow.LOVED_ONES) {
-            LovedOnesScreen(viewModel { container.makeLovedOnes() }, onBack = back) {
-                navController.navigate(Routes.Status(it))
-            }
+            LovedOnesScreen(
+                viewModel { container.makeLovedOnes() },
+                onBack = back,
+                onAdd = { navController.navigate(Routes.AddLovedOne) },
+                onSelect = { navController.navigate(Routes.Status(it)) },
+            )
+        }
+        themed<Routes.AddLovedOne>(AppFlow.LOVED_ONES) {
+            AddLovedOneScreen(
+                viewModel { container.makeAddLovedOne() },
+                onBack = back,
+                // Current status takes the place of this screen, so Back goes to Loved ones.
+                onFollowed = {
+                    navController.navigate(Routes.Status(it)) { popUpTo<Routes.AddLovedOne> { inclusive = true } }
+                },
+            )
         }
         themed<Routes.Status>(AppFlow.LOVED_ONES) { entry ->
             val id = entry.toRoute<Routes.Status>().personId

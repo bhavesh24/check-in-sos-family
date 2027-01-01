@@ -16,6 +16,16 @@ enum DisplayText {
         error as? DomainError == .offline ? offlineError : genericError
     }
 
+    /// What `redeem.error` says when a code is refused, or nil if something else went wrong.
+    static func codeError(_ error: any Error) -> String? {
+        switch error as? DomainError {
+        case .inviteNotFound: "That code doesn't work. Ask for a new one."
+        case .ownInvite: "That's your own code. Give it to a family member."
+        case .tooManyTries: "Too many tries. Please wait 15 minutes."
+        default: nil
+        }
+    }
+
     /// "Score 76" / "No score yet" — list row subtitles.
     static func score(_ score: Int?) -> String {
         score.map { "Score \($0)" } ?? "No score yet"

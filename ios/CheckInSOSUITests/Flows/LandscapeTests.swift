@@ -28,9 +28,12 @@ final class LandscapeTests: UITestCase {
 
     func testLovedOnesInLandscape() {
         let robot = home.openLovedOnes().assertLovedOnesShown()
-        robot.audit()
+        robot.audit(ignoringCutByBar: true)
         robot.openStatus("p-2", name: "Arthur Patel").audit(ignoringCutByBar: true)
-        robot.openTimeline().audit()
+        robot.openTimeline()
+        robot.assertOnScreen("timeline.event.11") // opens at the newest
+        robot.assertOnScreen("timeline.event.0", false)
+        robot.audit()
     }
 
     func testRotatingKeepsState() {

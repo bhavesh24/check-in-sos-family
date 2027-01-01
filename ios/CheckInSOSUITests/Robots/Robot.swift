@@ -37,6 +37,13 @@ class Robot {
         return target
     }
 
+    /// Scrolls towards the top until `id` sits clear of the navigation bar, then returns it.
+    func scrollDownTo(_ id: String, file: StaticString = #filePath, line: UInt = #line) -> XCUIElement {
+        let target = waitFor(id, file: file, line: line), bar = app.navigationBars.firstMatch
+        for _ in 0..<6 where target.frame.minY < bar.frame.maxY { app.scrollViews.firstMatch.swipeDown(velocity: .slow) }
+        return target
+    }
+
     func tapAboveBar(_ id: String, barId: String, file: StaticString = #filePath, line: UInt = #line) {
         scrollIntoView(id, barId: barId, file: file, line: line).tap()
     }
@@ -52,6 +59,12 @@ class Robot {
 
     func assertLabel(_ id: String, _ expected: String, file: StaticString = #filePath, line: UInt = #line) {
         XCTAssertEqual(waitFor(id, file: file, line: line).label, expected, file: file, line: line)
+    }
+
+    /// Whether any of `id` is inside the window (elements scrolled away still exist).
+    func assertOnScreen(_ id: String, _ expected: Bool = true, file: StaticString = #filePath, line: UInt = #line) {
+        let shown = app.windows.firstMatch.frame.intersects(waitFor(id, file: file, line: line).frame)
+        XCTAssertEqual(shown, expected, "'\(id)' on screen", file: file, line: line)
     }
 
     func assertMissing(_ id: String, file: StaticString = #filePath, line: UInt = #line) {
@@ -89,7 +102,7 @@ class Robot {
     }
 
     /// Fails the test on any accessibility issue (contrast, hit size, Dynamic Type clipping, missing labels).
-    /// Pass `ignoringCutByBar` on short landscape screens: an element cut in half by the opaque pinned bar
+    /// Pass `ignoringCutByBar` on screens that scroll under the bar, such as short landscape ones: an element cut in half by the opaque pinned bar
     /// (`actionBar`) is sampled against the bar's pixels, so only that false contrast hit is ignored. Elements
     /// inside the bar, or wholly above or below its top edge, are still audited.
     func audit(ignoringCutByBar: Bool = false, file: StaticString = #filePath, line: UInt = #line) {

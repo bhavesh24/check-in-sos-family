@@ -26,6 +26,11 @@ object MockFixtures {
     /** New invite codes, in the order they are given out. */
     internal val inviteCodes = listOf("7KQ2M-X9D4R", "3FHT8-W6PZN")
 
+    internal data class Invited(val id: String, val name: String, val code: String)
+
+    /** Someone who can be added with this code. */
+    internal val joan = Invited("p-4", "Joan Price", "ABCDE-12345")
+
     /** The people the user follows, in the order shown. */
     internal val lovedOnes = listOf(
         Person("p-1", "Margaret Wilson", listOf(72, 70, 74, 68, 73, 78, 76), checkInMinutesBefore = 60),

@@ -38,7 +38,7 @@ All entities are `Sendable` value types in [`Sources/Domain/Entities`](Sources/D
 
 | Type | Fields | Notes |
 |---|---|---|
-| `LovedOne` | `id`, `name`, `lastCheckIn: ScoreRecord?` | Someone the user follows. `nil` = never checked in. |
+| `LovedOne` | `id`, `name`, `lastCheckIn: ScoreRecord?`, `missedAfterHours` | Someone the user follows. `nil` = never checked in. The user is alerted after that many hours without a check-in. |
 | `LovedOneStatus` | `lovedOne`, `recentScores` | What Current status shows. Scores are the last few, oldest first. |
 
 ### Family — [`Family.swift`](Sources/Domain/Entities/Family.swift)
@@ -61,6 +61,7 @@ All entities are `Sendable` value types in [`Sources/Domain/Entities`](Sources/D
 
 - `ScoreRecord(score, date)` — one past check-in, used for the family trend chart.
 - `TimelineEvent(id, date, kind)` — a check-in, or an alert the user got.
+- `TimelinePage(events, before)` — some of a timeline. `before` asks for the events before these; without it there are none.
 - `TimelineEventKind` owns its display copy (`title`) and `severity` (`critical` / `ok`):
 
 | Kind | Title | Severity |
@@ -71,7 +72,7 @@ All entities are `Sendable` value types in [`Sources/Domain/Entities`](Sources/D
 
 ### Errors — [`DomainError.swift`](Sources/Domain/Entities/DomainError.swift)
 
-- `DomainError`: `notFound(id)`, and `offline` for no connection or no answer in time.
+- `DomainError`: `notFound(id)`, `offline` for no connection or no answer in time, and for codes `inviteNotFound`, `ownInvite` and `tooManyTries`.
 
 ### Relationships
 
@@ -100,7 +101,7 @@ every method is `async throws`.
 
 | Protocol | Operations |
 |---|---|
-| `LovedOneRepository` | `lovedOnes()`, `status(personId:)`, `timeline(personId:)` |
+| `LovedOneRepository` | `lovedOnes()`, `status(personId:)`, `timeline(personId:before:)`, `follow(code:)`, `setMissedAfter(personId:hours:)`, `stopFollowing(personId:)` |
 | `CheckInRepository` | `submit(answers, id:)` |
 | `FamilyRepository` | `family()`, `remove(linkId:)`, `createInvite()` |
 
@@ -120,7 +121,10 @@ In [`CheckInUseCases.swift`](Sources/Domain/UseCases/CheckInUseCases.swift), [`F
 | `CreateInvite` | Makes a new code. Earlier ones still work |
 | `GetLovedOnes` | Everyone the user follows |
 | `GetLovedOneStatus` | One loved one with their recent scores |
-| `GetTimeline` | Events, oldest first. Events at the same time keep their order, so a check-in comes before its alert |
+| `FollowLovedOne` | Starts following whoever made the code; returns their id |
+| `SetMissedAfter` | Changes how long without a check-in before the user is alerted |
+| `StopFollowing` | Stops following someone. Already stopped counts as stopped |
+| `GetTimeline` | One page of events, the newest unless `before` is given. Oldest first. Events at the same time keep their order, so a check-in comes before its alert |
 
 ---
 
@@ -130,7 +134,7 @@ In [`Sources/Data`](Sources/Data).
 
 | File | Role |
 |---|---|
-| [`MockDataSource.swift`](Sources/Data/MockDataSource.swift) | An `actor` that stands in for the server, built from `MockFixtures`. Every score below 70 gets an alert at the same time. Throws `DomainError.notFound` for unknown IDs. Alerts are only reported while there is family. A check-in's result is kept by its id, but it isn't added to any history yet. `offlineFirstTry` makes each kind of request fail once, for UI tests. |
+| [`MockDataSource.swift`](Sources/Data/MockDataSource.swift) | An `actor` that stands in for the server, built from `MockFixtures`. Every score below 70 gets an alert at the same time. Throws `DomainError.notFound` for unknown IDs. Alerts are only reported while there is family. A check-in's result is kept by its id, but it isn't added to any history yet. `offlineFirstTry` makes each kind of request fail once and `timelinePageSize` (50) sets how many events come at a time, for UI tests. Codes work once, and capitals, spaces and dashes don't matter. |
 | [`ScoreCalculator.swift`](Sources/Data/ScoreCalculator.swift) | **Placeholder formula**, used only by the mock data. Physical points (fine 50, good 38, ill 20, very sick 5) + mood points (happy 50, pleasant 38, anxious 18, depressed 5). Good+Pleasant = 76, Ill+Anxious = 38. |
 | [`Repositories.swift`](Sources/Data/Repositories.swift) | `LovedOneRepositoryImpl`, `CheckInRepositoryImpl`, `FamilyRepositoryImpl`: thin structs that pass calls on to the data source. |
 | [`MockFixtures.swift`](Sources/Data/MockFixtures.swift) | Seed data shared with Android and `docs/screens.md`. |
@@ -144,6 +148,7 @@ In [`Sources/Data`](Sources/Data).
 | `p-3` | Edith Clarke | none; missed check-in alert today at 03:00 | — |
 
 - Family: `l-1` Priya Shah, since 1 Jan 2026. Invite codes: `7KQ2M-X9D4R`, then `3FHT8-W6PZN`, each lasting a week.
+- Joan Price (`p-4`) has never checked in. Entering her code `ABCDE-12345` follows her.
 - `fixedNow` = 2026-01-15T09:00:00Z. `MockDataSource(now:)` places all seed times relative to `now`.
 
 ---

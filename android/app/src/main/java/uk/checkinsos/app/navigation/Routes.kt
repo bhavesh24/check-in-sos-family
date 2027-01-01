@@ -12,6 +12,7 @@ object Routes {
     @Serializable data object Invite
 
     @Serializable data object LovedOnes
+    @Serializable data object AddLovedOne
     @Serializable data class Status(val personId: String)
     @Serializable data class Timeline(val personId: String)
 

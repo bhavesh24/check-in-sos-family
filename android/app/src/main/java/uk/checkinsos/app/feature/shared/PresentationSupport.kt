@@ -31,6 +31,14 @@ object DisplayText {
     /** What `error.message` says about a failed request. */
     fun error(error: Exception): String = if (error is DomainException.Offline) OFFLINE_ERROR else GENERIC_ERROR
 
+    /** What `redeem.error` says when a code is refused, or null if something else went wrong. */
+    fun codeError(error: Exception): String? = when (error) {
+        is DomainException.InviteNotFound -> "That code doesn't work. Ask for a new one."
+        is DomainException.OwnInvite -> "That's your own code. Give it to a family member."
+        is DomainException.TooManyTries -> "Too many tries. Please wait 15 minutes."
+        else -> null
+    }
+
     /** "Score 76" / "No score yet" — list row subtitles. */
     fun score(score: Int?): String = if (score == null) "No score yet" else "Score $score"
 

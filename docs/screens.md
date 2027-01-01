@@ -41,7 +41,7 @@ Scores, alerts and missed check-ins are decided by the backend; its rules are in
 - Haptics: primary and secondary buttons give a light tap on press (iOS `sensoryFeedback`, Android `performHapticFeedback`); answer tiles give a selection tick.
 - "When" text (`DisplayText.checkIn`): "Today, 08:00", "Yesterday, 08:00", otherwise "13 Jan, 08:00", relative to the injected clock. Times use the device time zone, and UTC in UI-test mode.
 - **Loading:** a screen waiting for the server shows a progress indicator `loading` (accessibility label "Loading") while it has nothing to show yet, and after "Try again". Coming back to a screen reloads it quietly. Buttons are disabled while their action runs, so nothing is sent twice.
-- **Errors** appear in `error.message` on the current screen, and what the user entered is kept:
+- **Errors** appear in `error.message` on the current screen, which scrolls to show them, and what the user entered is kept:
 
   | Cause | Copy |
   |---|---|
@@ -52,7 +52,7 @@ Scores, alerts and missed check-ins are decided by the backend; its rules are in
 
 - A list or status that failed to load also has a "Try again" button `error.retry`.
 - If a reload fails, what was already showing stays and the error is added. Messages such as "No events yet" appear only after a successful load.
-- UI-test launch: iOS launch argument `-ui-testing`; Android test `AppContainer`. Both use fresh mock data and the fixed clock below, and start signed in. Adding `-signed-out` (iOS) or the signed-out container (Android) starts at Welcome. Adding `-offline-first-try` (iOS) or `offlineFirstTry` (Android) makes each kind of request fail once with "Can't connect", then work.
+- UI-test launch: iOS launch argument `-ui-testing`; Android test `AppContainer`. Both use fresh mock data and the fixed clock below, and start signed in. Adding `-signed-out` (iOS) or the signed-out container (Android) starts at Welcome. Adding `-offline-first-try` (iOS) or `offlineFirstTry` (Android) makes each kind of request fail once with "Can't connect", then work. Adding `-small-pages` (iOS) or `smallPages` (Android) gives timelines 5 events at a time instead of 50, to test "Show earlier".
 
 ## Design tokens
 | Token | Light | Dark | Notes |
@@ -195,6 +195,8 @@ verified number that SMS alerts need. Someone who already has a profile skips Na
   | My own code | "That's your own code. Give it to a family member." |
   | Too many tries | "Too many tries. Please wait 15 minutes." |
 
+- The code is kept after an error. Capitals, spaces and dashes don't matter; the backend sorts them out.
+
 - After the first loved one is added, the system asks for permission to send notifications if it hasn't already (see Daily reminder). If it is refused, Loved ones shows "Notifications are off, so you may miss an alert." `notifications.off` with "Turn on" `notifications.openSettings`, which opens the phone's settings.
 
 **Current status**
@@ -203,8 +205,8 @@ verified number that SMS alerts need. Someone who already has a profile skips Na
 - "Last check-in Today, 08:00" `status.lastCheckIn`, or "No check-in yet".
 - Section "Recent check-ins" `status.trend`: a line chart of the last 7 scores, oldest first, on a 0–100 axis with a dashed line at 70. Shown only with 2 or more. Accessibility label "Recent check-ins: 72, 70, 74, 68, 73, 78, 76".
 - "Timeline" `status.timeline` goes to Timeline.
-- "Tell me if they don't check in for" `status.missedAfter`, showing "24 hours". It opens a picker with 6, 12, 18, 24, 36, 48 and 72 hours `status.missedAfter.<hours>`, and saves when one is chosen. Only I am affected.
-- "Stop following" `status.stopFollowing` asks first: title "Stop following Margaret Wilson?", message "You won't see their scores or be told if they need help.", buttons "Stop following" `status.confirmStop` (destructive) and "Cancel" `status.cancelStop`. Then goes to Loved ones.
+- "Tell me if they don't check in for" `status.missedAfter`, showing "24 hours". It opens a picker with 6, 12, 18, 24, 36, 48 and 72 hours `status.missedAfter.<hours>`, and saves when one is chosen. Only I am affected. If saving fails, the error is shown and the old hours stay.
+- "Stop following" `status.stopFollowing` asks first: title "Stop following Margaret Wilson?", message "You won't see their scores or be told if they need help.", buttons "Stop following" `status.confirmStop` (destructive) and "Cancel" `status.cancelStop`. Then goes to Loved ones. If it fails, the error is shown and nothing changes.
 
 **Timeline**
 - Title "Timeline". A vertical list, oldest first, opened at the newest event. Each row has an icon badge, the copy and the "when" text. A 2 pt/dp line joins the badges.
@@ -216,7 +218,7 @@ verified number that SMS alerts need. Someone who already has a profile skips Na
   | Missed check-in alert | "You were alerted: missed check-in" | `statusCritical` |
 
 - Test ID `timeline.event.<index>`, counted from the oldest event shown.
-- "Show earlier" `timeline.earlier` at the top loads the previous 50, and is hidden when there are none.
+- "Show earlier" `timeline.earlier` at the top loads the previous 50, and is hidden when there are none. What was on screen stays in place. If it fails, the error is shown under the button, which stays. Loading the screen again (such as after rotating on Android) keeps the earlier events.
 - Empty: "No events yet" `timeline.empty`.
 
 ### Alerts

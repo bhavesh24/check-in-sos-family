@@ -37,3 +37,15 @@ public struct TimelineEvent: Equatable, Identifiable, Sendable {
         self.kind = kind
     }
 }
+
+/// Part of a timeline, oldest first.
+public struct TimelinePage: Equatable, Sendable {
+    public let events: [TimelineEvent]
+    /// Asks for the events before these, or nil when there are none.
+    public let before: String?
+
+    public init(events: [TimelineEvent], before: String?) {
+        self.events = events
+        self.before = before
+    }
+}

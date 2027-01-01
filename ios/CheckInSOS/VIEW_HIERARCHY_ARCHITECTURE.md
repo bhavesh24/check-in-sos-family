@@ -11,7 +11,7 @@ CheckInSOS/
 ├── App/            entry point, composition root, router
 ├── DesignSystem/   reusable components and theming
 ├── Features/       one folder per screen: XView + XViewModel
-│   ├── Home/  AboutMe/  Family/
+│   ├── Home/  AboutMe/  LovedOnes/
 │   └── Shared/     cross-flow types
 └── Previews/       every #Preview (excluded from coverage)
 ```
@@ -102,17 +102,19 @@ Home ─► My family ─► Invite
 | My family | [`MyFamilyView`](Features/AboutMe/MyFamily/MyFamilyView.swift) · [`MyFamilyViewModel`](Features/AboutMe/MyFamily/MyFamilyViewModel.swift) | `GroupedList` of `FamilyMemberRow`; an alert asks before removing | `GetFamily`, `RemoveFamilyMember`; push `.invite` |
 | Invite | [`InviteView`](Features/AboutMe/Invite/InviteView.swift) · [`InviteViewModel`](Features/AboutMe/Invite/InviteViewModel.swift) | The code (spoken one character at a time), when it expires, `ShareLink` | `CreateInvite` |
 
-### 3.3 Family (purple)
+### 3.3 Loved ones (purple)
 
 ```
-Home ─► LovedOnes ─► Status ─► Timeline
+Home ─► LovedOnes ─┬─────────────────► Status ─► Timeline
+                   └─► Add a loved one ─► Status (in its place)
 ```
 
 | Screen | Files | Hierarchy | Use case → outcome |
 |---|---|---|---|
-| Loved ones | [`LovedOnesView`](Features/Family/LovedOnes/LovedOnesView.swift) · [`LovedOnesViewModel`](Features/Family/LovedOnes/LovedOnesViewModel.swift) | `GroupedList` of `PersonRow` | `GetLovedOnes`; tap a row → push `.status(id)` |
-| Status | [`StatusView`](Features/Family/Status/StatusView.swift) · [`StatusViewModel`](Features/Family/Status/StatusViewModel.swift) | `ScoreRing` (or `ScoreNumeral` when there's no score) + last check-in label; `ScoreTrendChart` | `GetLovedOneStatus`; push `.timeline` |
-| Timeline | [`TimelineView`](Features/Family/Timeline/TimelineView.swift) · [`TimelineViewModel`](Features/Family/Timeline/TimelineViewModel.swift) | `TimelineRow` list (coloured by severity); `MessageText` when empty | `GetTimeline` |
+| Loved ones | [`LovedOnesView`](Features/LovedOnes/List/LovedOnesView.swift) · [`LovedOnesViewModel`](Features/LovedOnes/List/LovedOnesViewModel.swift) | `GroupedList` of `PersonRow`, or `MessageText` when empty | `GetLovedOnes`; tap a row → push `.status(id)`; Add a loved one → push `.addLovedOne` |
+| Add a loved one | [`AddLovedOneView`](Features/LovedOnes/Add/AddLovedOneView.swift) · [`AddLovedOneViewModel`](Features/LovedOnes/Add/AddLovedOneViewModel.swift) | The code field, with what is wrong with the code under it | `FollowLovedOne` → `.status(id)` in its place |
+| Status | [`StatusView`](Features/LovedOnes/Status/StatusView.swift) · [`StatusViewModel`](Features/LovedOnes/Status/StatusViewModel.swift) | `ScoreRing` (or `ScoreNumeral` when there's no score) + last check-in label; `ScoreTrendChart`; missed check-in menu; Stop following, which asks first | `GetLovedOneStatus`, `SetMissedAfter`, `StopFollowing`; push `.timeline`; stopped → back to Loved ones |
+| Timeline | [`TimelineView`](Features/LovedOnes/Timeline/TimelineView.swift) · [`TimelineViewModel`](Features/LovedOnes/Timeline/TimelineViewModel.swift) | `TimelineRow` list (coloured by severity), opening at the newest; Show earlier; `MessageText` when empty | `GetTimeline` |
 
 ### Shared presentation types — [`Features/Shared`](Features/Shared)
 
