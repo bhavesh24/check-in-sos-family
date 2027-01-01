@@ -1,12 +1,17 @@
-# Check-in SOS — working notes for Claude
+# Check-in Family — working notes for Claude
 
 Two native apps built from one design: an iOS app (SwiftUI) and an Android app (Jetpack Compose).
+It started as a copy of Check-in SOS (four roles) and is becoming a family-only app, one step of `intent.md` at a time. The original repo is frozen: never push to `upstream`.
+Until the steps are done, the code and the notes below still describe parts of the four-role version. Each step updates the notes it makes out of date.
 This build covers only the non-login screens. There is no backend, auth or real notifications; everything runs on mock data.
 This file holds what you need day to day.
 
 ## Sources of truth
+- **`intent.md`** holds the plan: the order of the steps, the target architecture and the testing approach.
 - **`docs/screens.md`** holds every screen's copy, flow, step counts, test IDs, design tokens, mock data and domain rules.
   - If behaviour must change, edit `docs/screens.md` first, then update **both** apps the same way.
+  - It describes the finished app. For screens not rebuilt yet, the original spec is `git show 8783a94:docs/screens.md`.
+- **Identity:** the app ID is `uk.checkinsos.family` and the name on the phone is "Check-in Family". The code keeps its original names on purpose: the Kotlin package and Android namespace `uk.checkinsos.app`, and the iOS target `CheckInSOS`.
 - Both apps must show identical copy, mock data, test IDs and domain behaviour, and each side's tests mirror the other's.
 
 ## Architecture: Clean Architecture + MVVM (same layout in both apps)
@@ -87,7 +92,7 @@ python3 scripts/check_ios_coverage.py ios/build/All.xcresult 80
 
 ## Git and pull requests
 
-- Branch from `develop` as `feature/<name>` or `fix/<name>`, and open PRs against `develop`; `main` takes changes from `develop` by PR. A PreToolUse hook (`.claude/hooks/block-protected-branch.sh`) blocks commits and pushes on `develop`/`main`. On GitHub, the rulesets "Protect develop" and "Protect main" also require a PR with passing `Unit tests` and `UI tests` checks, and block force pushes and deletion. `develop` takes squash or rebase merges (linear history); `main` takes merge commits only, so `develop` → `main` PRs keep both branches' history joined.
+- Branch from `develop` as `feature/<name>` or `fix/<name>`, and open PRs against `develop`; `main` takes changes from `develop` by PR. A PreToolUse hook (`.claude/hooks/block-protected-branch.sh`) blocks commits and pushes on `develop`/`main`, checking the folder each command runs in (`cd` and `git -C` are followed). On GitHub, the rulesets "Protect develop" and "Protect main" also require a PR with passing `Unit tests` and `UI tests` checks, and block force pushes and deletion. `develop` takes squash or rebase merges (linear history); `main` takes merge commits only, so `develop` → `main` PRs keep both branches' history joined.
 - Commit subjects: imperative, sentence case, no trailing period, ≤72 chars (e.g. "Add stubbed UI tests and CI").
 - Before opening a PR: build with no Swift or Kotlin warnings and a clean Android lint, run the unit and UI test suites of each platform the change touches, and run those platforms' coverage gates: `scripts/check_ios_coverage.py` on each iOS result bundle, and `koverVerify` plus `uiCoverageVerify` on Android (see Commands).
 - One logical change per PR.

@@ -36,10 +36,10 @@ targets:
         product: Data
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: uk.checkinsos.app
+        PRODUCT_BUNDLE_IDENTIFIER: uk.checkinsos.family
         PRODUCT_NAME: CheckInSOS
         GENERATE_INFOPLIST_FILE: YES
-        INFOPLIST_KEY_CFBundleDisplayName: Check-in SOS
+        INFOPLIST_KEY_CFBundleDisplayName: Check-in Family
         INFOPLIST_KEY_UILaunchScreen_Generation: YES
         INFOPLIST_KEY_UIApplicationSceneManifest_Generation: YES
         INFOPLIST_KEY_UISupportedInterfaceOrientations: "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight"
@@ -59,7 +59,7 @@ targets:
     settings:
       base:
         GENERATE_INFOPLIST_FILE: YES
-        PRODUCT_BUNDLE_IDENTIFIER: uk.checkinsos.app.tests
+        PRODUCT_BUNDLE_IDENTIFIER: uk.checkinsos.family.tests
         TEST_HOST: "$(BUILT_PRODUCTS_DIR)/CheckInSOS.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/CheckInSOS"
         BUNDLE_LOADER: "$(TEST_HOST)"
 
@@ -74,7 +74,7 @@ targets:
     settings:
       base:
         GENERATE_INFOPLIST_FILE: YES
-        PRODUCT_BUNDLE_IDENTIFIER: uk.checkinsos.app.uitests
+        PRODUCT_BUNDLE_IDENTIFIER: uk.checkinsos.family.uitests
         TEST_TARGET_NAME: CheckInSOS
         # XCTest UI APIs are not yet annotated for Swift 6 strict concurrency.
         SWIFT_VERSION: "5.0"
