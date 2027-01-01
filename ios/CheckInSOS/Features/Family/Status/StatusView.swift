@@ -27,34 +27,6 @@ struct StatusView: View {
                 }
                 .frame(maxWidth: .infinity)
 
-                section(viewModel.neighbourCaption) {
-                    HStack(spacing: 12) {
-                        HStack(spacing: 12) {
-                            InitialsAvatar(name: viewModel.neighbourName)
-                            Text(viewModel.neighbourText)
-                                .font(.headline)
-                                .foregroundStyle(Theme.text)
-                                .fixedSize(horizontal: false, vertical: true)
-                                .frame(maxWidth: .infinity, alignment: .leading)
-                        }
-                        .accessibilityElement(children: .combine)
-                        .accessibilityIdentifier("status.neighbour")
-                        Button(action: viewModel.editNeighbour) {
-                            Label("Edit neighbour", systemImage: "pencil")
-                                .labelStyle(.iconOnly)
-                                .font(.title3)
-                                .frame(width: Theme.minTouchTarget, height: Theme.minTouchTarget)
-                                .contentShape(Rectangle())
-                        }
-                        .foregroundStyle(theme.primary)
-                        .accessibilityIdentifier("status.editNeighbour")
-                    }
-                    .padding(.leading, Theme.spacing)
-                    .padding(.trailing, 4)
-                    .padding(.vertical, 8)
-                    .background(theme.surfaceTint, in: RoundedRectangle(cornerRadius: Theme.cornerRadius + 4))
-                }
-
                 if viewModel.showsTrend {
                     section(viewModel.trendTitle) {
                         ScoreTrendChart(records: viewModel.history, accessibilityText: viewModel.trendAccessibilityText)

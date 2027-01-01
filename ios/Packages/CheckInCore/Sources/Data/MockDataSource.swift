@@ -5,10 +5,8 @@ import Foundation
 /// without touching Domain or Presentation.
 public actor MockDataSource {
     private var olderAdults: [OlderAdult]
-    private var alerts: [String: Alert] = [:]
     private var events: [TimelineEvent] = []
     private var scores: [String: [ScoreRecord]] = [:]
-    private var nextAlertId = 1
     private var nextEventId = 1
 
     /// - Parameter now: reference time the seeded timeline is relative to.
@@ -55,36 +53,6 @@ public actor MockDataSource {
     func scoreHistory(olderAdultId: String) throws -> [ScoreRecord] {
         _ = try olderAdult(id: olderAdultId)
         return scores[olderAdultId] ?? []
-    }
-
-    // MARK: Patients
-
-    func patients() throws -> [Patient] {
-        try MockFixtures.patients.map { seed in
-            let adult = try olderAdult(id: seed.olderAdultId)
-            return Patient(id: seed.id, name: adult.name, olderAdultId: adult.id, latestScore: adult.latestScore)
-        }
-    }
-
-    // MARK: Alerts
-
-    func insertAlert(_ build: (String) -> Alert) -> Alert {
-        let alert = build("alert-\(nextAlertId)")
-        nextAlertId += 1
-        alerts[alert.id] = alert
-        return alert
-    }
-
-    func alert(id: String) throws -> Alert {
-        guard let alert = alerts[id] else { throw DomainError.notFound(id) }
-        return alert
-    }
-
-    func setAlertStatus(id: String, status: AlertStatus) throws -> Alert {
-        var alert = try alert(id: id)
-        alert.status = status
-        alerts[id] = alert
-        return alert
     }
 
     // MARK: Timeline

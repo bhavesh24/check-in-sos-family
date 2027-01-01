@@ -6,13 +6,11 @@ import uk.checkinsos.app.fakes.MainDispatcherRule
 import uk.checkinsos.app.fakes.T0
 import uk.checkinsos.app.fakes.adult
 import uk.checkinsos.app.fakes.collect
-import uk.checkinsos.app.feature.family.editneighbour.EditNeighbourViewModel
 import uk.checkinsos.app.feature.family.lovedones.LovedOnesViewModel
 import uk.checkinsos.app.feature.family.status.StatusViewModel
 import uk.checkinsos.app.feature.family.timeline.TimelineViewModel
 import uk.checkinsos.app.feature.shared.DisplayText
 import uk.checkinsos.app.feature.shared.ScoreBand
-import uk.checkinsos.domain.model.CareOutcome
 import uk.checkinsos.domain.model.TimelineEventKind
 import uk.checkinsos.domain.model.TimelineSeverity
 import uk.checkinsos.domain.service.FixedTimeProvider
@@ -20,12 +18,10 @@ import uk.checkinsos.domain.usecase.GetLovedOneStatus
 import uk.checkinsos.domain.usecase.GetLovedOnes
 import uk.checkinsos.domain.usecase.GetScoreHistory
 import uk.checkinsos.domain.usecase.GetTimeline
-import uk.checkinsos.domain.usecase.UpdateNeighbour
 import java.time.Duration
 import java.time.ZoneOffset
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
-import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -77,19 +73,14 @@ class StatusViewModelTest {
         val vm = makeVM()
         val events = collect(vm.events)
         assertEquals("", vm.state.value.title)
-        assertEquals("", vm.state.value.neighbourText)
         vm.load()
         assertEquals("Margaret Wilson", vm.state.value.title)
-        assertEquals("1st level: Alex Brown", vm.state.value.neighbourText)
         assertEquals("Current score", vm.state.value.scoreCaption)
         assertEquals(ScoreBand.GOOD, vm.state.value.band)
-        assertEquals("Alex Brown", vm.state.value.neighbourName)
-        assertEquals("1st level neighbour", vm.state.value.neighbourCaption)
         assertEquals("No check-in yet", vm.state.value.lastCheckInText)
         assertFalse(vm.state.value.showsTrend)
-        vm.editNeighbour()
         vm.openTimeline()
-        assertEquals(listOf(StatusViewModel.Event.EditNeighbour("oa-1"), StatusViewModel.Event.Timeline("oa-1")), events)
+        assertEquals(listOf(StatusViewModel.Event("oa-1")), events)
     }
 
     @Test fun loadsLastCheckInAndTrend() = runTest {
@@ -112,99 +103,21 @@ class StatusViewModelTest {
     }
 }
 
-class EditNeighbourViewModelTest {
-    @get:Rule val main = MainDispatcherRule()
-    private val store = FakeStore()
-    private fun vm(id: String = "oa-1") = EditNeighbourViewModel(id, GetLovedOneStatus(store), UpdateNeighbour(store))
-
-    @Test fun prefillsOnceWithNationalNumber() = runTest {
-        val vm = vm()
-        vm.load()
-        val s = vm.state.value
-        assertEquals(listOf("Alex", "", "Brown", "alex@example.com", "7700900123"), listOf(s.firstName, s.middleName, s.lastName, s.email, s.mobile))
-        vm.onFirstName("Sam")
-        vm.load()
-        assertEquals("Sam", vm.state.value.firstName)
-        assertEquals("Your 1st level notified person", s.heading)
-        assertEquals("+44", s.mobilePrefix)
-    }
-
-    @Test fun savesValidNeighbour() = runTest {
-        val vm = vm()
-        val events = collect(vm.events)
-        vm.load()
-        vm.onFirstName("Sam")
-        vm.onMiddleName("J")
-        vm.onLastName("Green")
-        vm.onEmail("sam@example.com")
-        vm.onMobile("7700 900321")
-        vm.save()
-        assertEquals(1, events.size)
-        assertNull(vm.state.value.errorMessage)
-        val saved = store.olderAdult("oa-1").neighbour
-        assertEquals("Sam Green", saved.displayName)
-        assertEquals("07700 900321", saved.mobile)
-    }
-
-    @Test fun validationErrors() = runTest {
-        val cases = listOf(
-            listOf("", "Brown", "a@example.com", "7700900123") to "First name is required",
-            listOf("Sam", " ", "a@example.com", "7700900123") to "Last name is required",
-            listOf("Sam", "Brown", "nope", "7700900123") to "Enter a valid email",
-            listOf("Sam", "Brown", "a@example.com", "12") to "Enter a valid UK mobile number",
-        )
-        for ((fields, message) in cases) {
-            val vm = vm()
-            val events = collect(vm.events)
-            vm.load()
-            vm.onFirstName(fields[0])
-            vm.onLastName(fields[1])
-            vm.onEmail(fields[2])
-            vm.onMobile(fields[3])
-            vm.save()
-            assertEquals(message, vm.state.value.errorMessage)
-            assertTrue(events.isEmpty())
-        }
-    }
-
-    @Test fun failuresShowGenericError() = runTest {
-        val missing = vm("nope")
-        missing.load()
-        assertEquals(DisplayText.GENERIC_ERROR, missing.state.value.errorMessage)
-        assertFalse(missing.state.value.isLoaded)
-
-        val vm = vm()
-        vm.load()
-        store.failing = true
-        vm.save()
-        assertEquals(DisplayText.GENERIC_ERROR, vm.state.value.errorMessage)
-    }
-
-    @Test fun mobileNumberConversion() {
-        assertEquals("7700900123", EditNeighbourViewModel.nationalNumber("07700900123"))
-        assertEquals("+447700900123", EditNeighbourViewModel.nationalNumber("+447700900123"))
-        assertEquals("07700 900123", EditNeighbourViewModel.storedNumber(" 7700 900123 "))
-        assertEquals("07700900123", EditNeighbourViewModel.storedNumber("07700900123"))
-        assertEquals("+447700900123", EditNeighbourViewModel.storedNumber("+447700900123"))
-        assertEquals("", EditNeighbourViewModel.storedNumber(""))
-    }
-}
-
 class TimelineViewModelTest {
     @get:Rule val main = MainDispatcherRule()
 
     @Test fun rowsOldestFirstWithTimesAndColours() = runTest {
         val store = FakeStore()
-        store.append("oa-2", TimelineEventKind.Outcome(CareOutcome.RECOVERED), T0)
+        store.append("oa-2", TimelineEventKind.Score(76), T0)
         store.append("oa-2", TimelineEventKind.Score(38), T0.minus(Duration.ofHours(3)))
         val vm = TimelineViewModel("oa-2", GetTimeline(store), ZoneOffset.UTC)
         assertFalse(vm.state.value.isEmpty)
         vm.load()
         val rows = vm.state.value.rows
-        assertEquals(listOf("Score 38", "Recovered"), rows.map { it.title })
+        assertEquals(listOf("Score 38", "Score 76"), rows.map { it.title })
         assertEquals(listOf("06:00", "09:00"), rows.map { it.time })
         assertEquals(listOf(TimelineSeverity.CRITICAL, TimelineSeverity.OK), rows.map { it.severity })
-        assertEquals(listOf(TimelineEventKind.Score(38), TimelineEventKind.Outcome(CareOutcome.RECOVERED)), rows.map { it.kind })
+        assertEquals(listOf(TimelineEventKind.Score(38), TimelineEventKind.Score(76)), rows.map { it.kind })
         assertEquals(listOf("timeline.event.0", "timeline.event.1"), rows.map { it.testTag })
         assertFalse(vm.state.value.isEmpty)
     }

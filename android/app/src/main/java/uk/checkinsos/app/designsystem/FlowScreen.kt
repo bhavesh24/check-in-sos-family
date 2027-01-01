@@ -95,7 +95,7 @@ fun FlowScreen(
     }
 }
 
-/** Large body copy used for the help-flow messages and questions. */
+/** Large body copy used for messages. */
 @Composable
 fun MessageText(
     text: String,

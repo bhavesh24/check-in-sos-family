@@ -31,8 +31,6 @@ private extension Role {
         switch self {
         case .olderAdult: "person.fill.checkmark"
         case .family: "person.2.fill"
-        case .hospital: "cross.case.fill"
-        case .neighbour: "house.fill"
         }
     }
 }

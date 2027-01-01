@@ -6,9 +6,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Groups
-import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.HowToReg
-import androidx.compose.material.icons.filled.LocalHospital
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
@@ -57,6 +55,4 @@ private val Role.icon: ImageVector
     get() = when (this) {
         Role.OLDER_ADULT -> Icons.Filled.HowToReg
         Role.FAMILY -> Icons.Filled.Groups
-        Role.HOSPITAL -> Icons.Filled.LocalHospital
-        Role.NEIGHBOUR -> Icons.Filled.Home
     }

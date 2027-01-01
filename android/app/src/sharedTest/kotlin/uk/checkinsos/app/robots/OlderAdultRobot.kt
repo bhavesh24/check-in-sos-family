@@ -22,12 +22,12 @@ class OlderAdultRobot(rule: ComposeTestRule) : Robot(rule) {
         assertStep(2, of = 2)
     }
 
-    fun assertScore(score: Int, neighbourNotified: Boolean) = apply {
+    fun assertScore(score: Int, familyNotified: Boolean) = apply {
         assertLabel("score.value", "Score $score out of 100")
-        if (neighbourNotified) {
-            assertText("score.neighbourNotified", "A notification has been sent to your neighbour")
+        if (familyNotified) {
+            assertText("score.familyNotified", "We're letting your family know you may need them.")
         } else {
-            assertMissing("score.neighbourNotified")
+            assertMissing("score.familyNotified")
         }
         if (score >= 70) {
             assertText("score.reassurance", "You're doing well today.")
@@ -37,10 +37,4 @@ class OlderAdultRobot(rule: ComposeTestRule) : Robot(rule) {
     }
 
     fun done() = HomeRobot(rule).also { tap("score.done") }
-
-    fun openMissedCheckIn() = apply {
-        tap("assessment.demoNoCheckIn")
-        assertTitle("No Check-in")
-        assertText("noCheckIn.message", "As you have not checked in, a notification has been sent to your neighbour")
-    }
 }

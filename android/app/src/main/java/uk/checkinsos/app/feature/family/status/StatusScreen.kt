@@ -9,10 +9,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -29,7 +27,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import uk.checkinsos.app.designsystem.AppTheme
 import uk.checkinsos.app.designsystem.Dimens
 import uk.checkinsos.app.designsystem.FlowScreen
-import uk.checkinsos.app.designsystem.InitialsAvatar
 import uk.checkinsos.app.designsystem.ScoreNumeral
 import uk.checkinsos.app.designsystem.ScoreRing
 import uk.checkinsos.app.designsystem.ScoreTrendChart
@@ -40,22 +37,16 @@ import uk.checkinsos.app.feature.shared.EventEffect
 fun StatusScreen(
     viewModel: StatusViewModel,
     onBack: () -> Unit,
-    onEditNeighbour: (String) -> Unit,
     onTimeline: (String) -> Unit,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     LaunchedEffect(Unit) { viewModel.load() }
-    EventEffect(viewModel.events) {
-        when (it) {
-            is StatusViewModel.Event.EditNeighbour -> onEditNeighbour(it.olderAdultId)
-            is StatusViewModel.Event.Timeline -> onTimeline(it.olderAdultId)
-        }
-    }
-    StatusContent(state, onBack, onEditNeighbour = viewModel::editNeighbour, onTimeline = viewModel::openTimeline)
+    EventEffect(viewModel.events) { onTimeline(it.olderAdultId) }
+    StatusContent(state, onBack, onTimeline = viewModel::openTimeline)
 }
 
 @Composable
-fun StatusContent(state: StatusUiState, onBack: () -> Unit, onEditNeighbour: () -> Unit, onTimeline: () -> Unit) {
+fun StatusContent(state: StatusUiState, onBack: () -> Unit, onTimeline: () -> Unit) {
     val colors = AppTheme.colors
     FlowScreen(
         title = state.title,
@@ -80,25 +71,6 @@ fun StatusContent(state: StatusUiState, onBack: () -> Unit, onEditNeighbour: () 
             ) {
                 Icon(Icons.Filled.Schedule, contentDescription = null, tint = colors.secondaryText, modifier = Modifier.size(18.dp))
                 Text(state.lastCheckInText, style = MaterialTheme.typography.bodyMedium, color = colors.secondaryText)
-            }
-        }
-        Section(state.neighbourCaption) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .background(colors.surfaceTint, RoundedCornerShape(Dimens.cornerRadius + 4.dp))
-                    .padding(start = Dimens.spacing, end = 4.dp, top = 8.dp, bottom = 8.dp),
-            ) {
-                InitialsAvatar(state.neighbourName)
-                Text(
-                    state.neighbourText, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold,
-                    color = colors.text, modifier = Modifier.weight(1f).testTag("status.neighbour"),
-                )
-                IconButton(onClick = onEditNeighbour, modifier = Modifier.testTag("status.editNeighbour")) {
-                    Icon(Icons.Filled.Edit, contentDescription = "Edit neighbour", tint = colors.primary)
-                }
             }
         }
         if (state.showsTrend) {

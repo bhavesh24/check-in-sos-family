@@ -4,23 +4,12 @@ public struct GetLovedOnes: Sendable {
     public func callAsFunction() async throws -> [OlderAdult] { try await olderAdults.lovedOnes() }
 }
 
-/// Current status = latest score + 1st-level neighbour.
+/// Current status = latest score + last check-in.
 public struct GetLovedOneStatus: Sendable {
     let olderAdults: any OlderAdultRepository
     public init(olderAdults: any OlderAdultRepository) { self.olderAdults = olderAdults }
     public func callAsFunction(olderAdultId: String) async throws -> OlderAdult {
         try await olderAdults.olderAdult(id: olderAdultId)
-    }
-}
-
-/// Validates then saves the 1st-level neighbour. Throws `DomainError.invalidNeighbour`.
-public struct UpdateNeighbour: Sendable {
-    let olderAdults: any OlderAdultRepository
-    public init(olderAdults: any OlderAdultRepository) { self.olderAdults = olderAdults }
-    public func callAsFunction(olderAdultId: String, neighbour: Neighbour) async throws -> OlderAdult {
-        let valid: Neighbour
-        do { valid = try NeighbourValidator.validate(neighbour) } catch { throw DomainError.invalidNeighbour(error) }
-        return try await olderAdults.updateNeighbour(olderAdultId: olderAdultId, neighbour: valid)
     }
 }
 

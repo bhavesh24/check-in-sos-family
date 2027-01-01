@@ -13,8 +13,8 @@ struct ScoreView: View {
                     .multilineTextAlignment(.center)
                     .frame(maxWidth: .infinity)
             }
-            if viewModel.neighbourNotified {
-                MessageText(viewModel.notificationText, testID: "score.neighbourNotified")
+            if viewModel.familyNotified {
+                MessageText(viewModel.notificationText, testID: "score.familyNotified")
                     .multilineTextAlignment(.center)
                     .frame(maxWidth: .infinity)
             }

@@ -23,15 +23,13 @@ This file holds what you need day to day.
 
 Rules:
 - Domain never imports UI frameworks or the Data layer. Repositories are protocols/interfaces in Domain, and Data implements them.
-- **Use cases do one action each** (`SubmitAssessment`, `GetLovedOnes`, `GetLovedOneStatus`, `UpdateNeighbour`, `GetScoreHistory`, `GetTimeline`, `GetNeighbours`, `GetPatients`, `SimulateAlert`, `AcknowledgeAlert`, `MarkArrived`, `EscalateAlert`, `RecordCareOutcome`).
+- **Use cases do one action each** (`SubmitAssessment`, `GetLovedOnes`, `GetLovedOneStatus`, `GetScoreHistory`, `GetTimeline`).
   - Swift calls them with `callAsFunction`; Kotlin uses `operator fun invoke`.
   - Repositories and use cases are `async throws` on iOS and `suspend` on Android.
 - **Domain services:**
   - `ScoreCalculator`: a **placeholder** formula (Good+Pleasant = 76, Ill+Anxious = 38; ≥70 is good).
-  - `EscalationPolicy`: 50–69 → 30 min, 30–49 → 20 min, 0–29 → 15 min, missed check-in → 15 min (placeholder).
-  - `NeighbourValidator`
   - `TimeProvider`: an injectable clock. On iOS it isn't called `Clock`, which would clash with Swift's protocol.
-- **Errors:** `DomainError` (Swift) and `DomainException` (Kotlin), each with `notFound`, `noAlertSubject` and `invalidNeighbour(NeighbourValidationError)`.
+- **Errors:** `DomainError` (Swift) and `DomainException` (Kotlin), each with `notFound`.
 - **Data:** `MockDataSource` is an in-memory store (a Swift `actor`; a Kotlin class guarded by a `Mutex`) seeded from `MockFixtures`.
   - `MockFixtures.fixedNow` / `FIXED_NOW` = 2026-01-15T09:00:00Z.
   - The current older adult is `oa-1`.
@@ -40,12 +38,12 @@ Rules:
   - On iOS, ViewModels are `@MainActor @Observable` and Views hold them in `@State var viewModel`.
   - On Android, ViewModels are `androidx.lifecycle.ViewModel` subclasses exposing `StateFlow<UiState>`, collected with `collectAsStateWithLifecycle()`.
   - Views only render state and forward intents.
-  - ViewModels never touch navigation. They report outcomes through closures (`onSubmitted`, `onAlert`, …), and the router maps those onto the path.
+  - ViewModels never touch navigation. They report outcomes through closures (`onSubmitted`, `onSelect`, …), and the router maps those onto the path.
     - iOS: `AppRouter` (`[Route]` path) + `RootView` in `App/AppRouter.swift`; `AppContainer.make…` factories build every ViewModel.
-  - Shared presentation types live in `Features/Shared` (`AlertSummary`, `FlowSteps`, `DisplayText`). The neighbour and hospital alerts share one `HelpAlert` screen, and the five hospital questions are one table-driven `CareStep` screen.
+  - Shared presentation types live in `Features/Shared` (`FlowSteps`, `DisplayText`, `ScoreBand`).
   - iOS: `#Preview`s go only in `CheckInSOS/Previews/` (excluded from coverage). Back is a custom toolbar button (`withBackButton()`, ID `nav.back`), and the edge-swipe gesture is kept.
   - Android:
-    - Navigation Compose with type-safe `@Serializable` routes (`navigation/Routes.kt`). Alert routes carry the `AlertSummary` as flat primitives.
+    - Navigation Compose with type-safe `@Serializable` routes (`navigation/Routes.kt`).
     - `AppNavHost` maps events to the back stack. ViewModels extend `FlowViewModel<UiState, Event>` (a `StateFlow` plus a one-off event `Channel`), are built with `viewModel { container.makeX() }` and never hold navigation lambdas.
     - Each screen is `XScreen(viewModel, nav callbacks)`, which collects state and events, plus a stateless `XContent(state, intents)` that the Robolectric screen tests render directly.
     - `@Preview`s go only in `uk.checkinsos.app.previews` (excluded). The top-app-bar title has the Android-only tag `screen.title`.
@@ -54,10 +52,9 @@ Rules:
 - **UI conventions:** every interactive element gets the test ID listed in `docs/screens.md`, via `accessibilityIdentifier` on iOS and `Modifier.testTag` on Android.
   - UI tests use robot (page-object) helpers.
   - Flow themes: each flow takes its Home card's role colour (`docs/screens.md`, "Flow themes"). iOS applies `.roleTheme(route.role)` in `RootView` and components read `@Environment(\.roleTheme)`; Android wraps each destination in `RoleTheme(role)` (`themed<Route>(role)` in `AppNavHost`) and components read `AppTheme.colors`. Never use a static teal `primary` in a component.
-  - The 999/111 buttons must **never** dial; they show "Demo: would call 999" instead.
+  - The app must **never** dial an emergency number; it only mentions them in text.
   - iOS XCUITest gotchas, all handled in `CheckInSOSUITests/Robots/Robot.swift`:
     - Choices hidden under the pinned action bar must be scrolled clear first (`tapAboveBar`).
-    - On iOS 26+, `confirmationDialog` is a popover with no Cancel button; dismiss it by tapping `PopoverDismissRegion`.
     - The audit fails contrast for content scrolled under the glass navigation bar, so `audit()` scrolls to the top first.
     - Landscape (`LandscapeTests`): the short height cuts choices in half under the opaque pinned bar, and the audit flags that as contrast; `audit(ignoringCutByBar: true)` ignores only elements crossing the top edge of `actionBar` (the bar container), so the bar's own buttons are still audited.
     - Text in rows must wrap (`fixedSize(horizontal: false, vertical: true)`, vertical-axis `TextField`), or the audit reports "Text clipped".

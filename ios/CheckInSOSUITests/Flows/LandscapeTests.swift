@@ -17,13 +17,14 @@ final class LandscapeTests: UITestCase {
         home.audit()
         let robot = home.chooseOlderAdult().assertAssessmentShown().answer(physical: "ill", mood: "anxious")
         robot.audit(ignoringCutByBar: true)
-        robot.submit().assertScore(38, neighbourNotified: true).audit(ignoringCutByBar: true)
+        robot.submit().assertScore(38, familyNotified: true).audit(ignoringCutByBar: true)
     }
 
-    func testNeighbourInLandscape() {
-        let robot = home.chooseNeighbour().assertListShown()
-        robot.simulateAlert().audit(ignoringCutByBar: true)
-        robot.accept().confirmReached().audit(ignoringCutByBar: true)
+    func testFamilyInLandscape() {
+        let robot = home.chooseFamily().assertLovedOnesShown()
+        robot.audit()
+        robot.openStatus("oa-2", name: "Arthur Patel").audit(ignoringCutByBar: true)
+        robot.openTimeline().audit()
     }
 
     func testRotatingKeepsState() {
@@ -31,7 +32,7 @@ final class LandscapeTests: UITestCase {
         rotate(to: .portrait)
         XCTAssertTrue(robot.element("assessment.physical.ill").isSelected)
         XCTAssertTrue(robot.element("assessment.mood.anxious").isSelected)
-        robot.submit().assertScore(38, neighbourNotified: true)
+        robot.submit().assertScore(38, familyNotified: true)
     }
 
     /// Rotates and waits until the window has re-laid out in the new orientation.

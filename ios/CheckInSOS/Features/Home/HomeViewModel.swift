@@ -28,8 +28,6 @@ final class HomeViewModel {
         switch role {
         case .olderAdult: "Old age adult"
         case .family: "Concerned family"
-        case .hospital: "Hospital"
-        case .neighbour: "Neighbour"
         }
     }
 
@@ -37,8 +35,6 @@ final class HomeViewModel {
         switch role {
         case .olderAdult: "Do your daily check-in"
         case .family: "See how your loved ones are doing"
-        case .hospital: "Respond to patient alerts"
-        case .neighbour: "Help someone living nearby"
         }
     }
 }

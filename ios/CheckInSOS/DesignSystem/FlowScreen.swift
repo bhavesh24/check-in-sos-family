@@ -35,7 +35,7 @@ struct FlowScreen<Content: View, Actions: View>: View {
     }
 }
 
-/// Large body copy used for the help-flow messages and questions.
+/// Large body copy used for messages.
 struct MessageText: View {
     let text: String
     let testID: String?

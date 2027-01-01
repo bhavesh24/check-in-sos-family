@@ -26,12 +26,12 @@ final class OlderAdultRobot: Robot {
     }
 
     @discardableResult
-    func assertScore(_ score: Int, neighbourNotified: Bool) -> Self {
+    func assertScore(_ score: Int, familyNotified: Bool) -> Self {
         assertLabel("score.value", "Score \(score) out of 100")
-        if neighbourNotified {
-            assertLabel("score.neighbourNotified", "A notification has been sent to your neighbour")
+        if familyNotified {
+            assertLabel("score.familyNotified", "We're letting your family know you may need them.")
         } else {
-            assertMissing("score.neighbourNotified")
+            assertMissing("score.familyNotified")
         }
         if score >= 70 {
             assertLabel("score.reassurance", "You're doing well today.")
@@ -42,13 +42,4 @@ final class OlderAdultRobot: Robot {
     }
 
     func done() -> HomeRobot { tap("score.done"); return HomeRobot(app) }
-
-    @discardableResult
-    func openMissedCheckIn() -> Self {
-        tapAboveBar("assessment.demoNoCheckIn", barId: "assessment.submit")
-        assertTitle("No Check-in")
-        assertLabel("noCheckIn.message",
-                    "As you have not checked in, a notification has been sent to your neighbour")
-        return self
-    }
 }

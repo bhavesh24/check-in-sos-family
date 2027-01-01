@@ -15,15 +15,11 @@ class HomeViewModel : FlowViewModel<HomeUiState, HomeViewModel.Event>(
         fun title(role: Role): String = when (role) {
             Role.OLDER_ADULT -> "Old age adult"
             Role.FAMILY -> "Concerned family"
-            Role.HOSPITAL -> "Hospital"
-            Role.NEIGHBOUR -> "Neighbour"
         }
 
         fun description(role: Role): String = when (role) {
             Role.OLDER_ADULT -> "Do your daily check-in"
             Role.FAMILY -> "See how your loved ones are doing"
-            Role.HOSPITAL -> "Respond to patient alerts"
-            Role.NEIGHBOUR -> "Help someone living nearby"
         }
     }
 }
