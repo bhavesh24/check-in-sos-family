@@ -12,6 +12,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
+import uk.checkinsos.domain.model.DomainException
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
@@ -25,6 +26,10 @@ object FlowSteps {
 /** Copy shared by several screens (docs/screens.md). */
 object DisplayText {
     const val GENERIC_ERROR = "Something went wrong. Please try again."
+    const val OFFLINE_ERROR = "Can't connect. Check your internet and try again."
+
+    /** What `error.message` says about a failed request. */
+    fun error(error: Exception): String = if (error is DomainException.Offline) OFFLINE_ERROR else GENERIC_ERROR
 
     /** "Score 76" / "No score yet" — list row subtitles. */
     fun score(score: Int?): String = if (score == null) "No score yet" else "Score $score"

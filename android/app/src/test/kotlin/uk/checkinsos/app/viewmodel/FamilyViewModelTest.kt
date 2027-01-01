@@ -6,13 +6,16 @@ import org.junit.Test
 import uk.checkinsos.app.fakes.FakeStore
 import uk.checkinsos.app.fakes.MainDispatcherRule
 import uk.checkinsos.app.fakes.T0
+import uk.checkinsos.app.fakes.TestFailure
 import uk.checkinsos.app.fakes.collect
 import uk.checkinsos.app.fakes.person
+import uk.checkinsos.app.fakes.whileWaiting
 import uk.checkinsos.app.feature.family.lovedones.LovedOnesViewModel
 import uk.checkinsos.app.feature.family.status.StatusViewModel
 import uk.checkinsos.app.feature.family.timeline.TimelineViewModel
 import uk.checkinsos.app.feature.shared.DisplayText
 import uk.checkinsos.app.feature.shared.ScoreBand
+import uk.checkinsos.domain.model.DomainException
 import uk.checkinsos.domain.model.LovedOne
 import uk.checkinsos.domain.model.TimelineEvent
 import uk.checkinsos.domain.model.TimelineEventKind
@@ -61,7 +64,7 @@ class LovedOnesViewModelTest {
     }
 
     @Test fun failureShowsError() = runTest {
-        store.failing = true
+        store.failure = TestFailure()
         val vm = makeVM()
         vm.load()
         assertEquals(DisplayText.GENERIC_ERROR, vm.state.value.errorMessage)
@@ -70,12 +73,12 @@ class LovedOnesViewModelTest {
     @Test fun failedReloadKeepsTheListUntilOneSucceeds() = runTest {
         val vm = makeVM()
         vm.load()
-        store.failing = true
+        store.failure = TestFailure()
         vm.load()
         assertEquals(DisplayText.GENERIC_ERROR, vm.state.value.errorMessage)
         assertEquals(4, vm.state.value.lovedOnes.size)
 
-        store.failing = false
+        store.failure = null
         vm.load()
         assertNull(vm.state.value.errorMessage)
     }
@@ -85,6 +88,24 @@ class LovedOnesViewModelTest {
         vm.load()
         val state = vm.state.value
         assertEquals("Last check-in Today, 17:00", state.subtitle(state.lovedOnes[0]))
+    }
+
+    @Test fun loadingShowsUntilThereIsSomethingToShowAndOnRetry() = runTest {
+        val vm = makeVM()
+        store.failure = DomainException.Offline()
+        store.whileWaiting(vm::load) { assertTrue(vm.state.value.isLoading) }
+        assertFalse(vm.state.value.isLoading)
+        assertEquals(DisplayText.OFFLINE_ERROR, vm.state.value.errorMessage)
+
+        store.failure = null
+        store.whileWaiting(vm::load) {
+            assertTrue(vm.state.value.isLoading)
+            assertNull(vm.state.value.errorMessage)
+        }
+        assertFalse(vm.state.value.isLoading)
+        assertNull(vm.state.value.errorMessage)
+
+        store.whileWaiting(vm::load) { assertFalse(vm.state.value.isLoading) } // coming back reloads quietly
     }
 }
 
@@ -138,13 +159,13 @@ class StatusViewModelTest {
     @Test fun failedReloadKeepsTheStatusUntilOneSucceeds() = runTest {
         val vm = makeVM()
         vm.load()
-        store.failing = true
+        store.failure = TestFailure()
         vm.load()
         assertEquals(DisplayText.GENERIC_ERROR, vm.state.value.errorMessage)
         assertEquals("Margaret Wilson", vm.state.value.title)
         assertEquals(2, vm.state.value.history.size)
 
-        store.failing = false
+        store.failure = null
         vm.load()
         assertNull(vm.state.value.errorMessage)
     }
@@ -153,13 +174,34 @@ class StatusViewModelTest {
         val vm = makeVM("p-2")
         val events = collect(vm.events)
         vm.openTimeline()
-        assertEquals(listOf(StatusViewModel.Event("p-2")), events)
+        assertEquals(listOf(StatusViewModel.Event.OpenTimeline("p-2")), events)
     }
 
-    @Test fun missingPersonShowsError() = runTest {
+    @Test fun someoneNoLongerLinkedGoesBackToTheList() = runTest {
         val vm = makeVM("nope")
+        val events = collect(vm.events)
         vm.load()
-        assertEquals(DisplayText.GENERIC_ERROR, vm.state.value.errorMessage)
+        assertEquals(listOf(StatusViewModel.Event.Unlinked), events)
+        assertNull(vm.state.value.errorMessage)
+        assertFalse(vm.state.value.isLoading)
+    }
+
+    @Test fun loadingShowsUntilThereIsSomethingToShowAndOnRetry() = runTest {
+        val vm = makeVM()
+        store.failure = DomainException.Offline()
+        store.whileWaiting(vm::load) { assertTrue(vm.state.value.isLoading) }
+        assertFalse(vm.state.value.isLoading)
+        assertEquals(DisplayText.OFFLINE_ERROR, vm.state.value.errorMessage)
+
+        store.failure = null
+        store.whileWaiting(vm::load) {
+            assertTrue(vm.state.value.isLoading)
+            assertNull(vm.state.value.errorMessage)
+        }
+        assertFalse(vm.state.value.isLoading)
+        assertNull(vm.state.value.errorMessage)
+
+        store.whileWaiting(vm::load) { assertFalse(vm.state.value.isLoading) } // coming back reloads quietly
     }
 }
 
@@ -196,7 +238,7 @@ class TimelineViewModelTest {
         assertTrue(vm.state.value.isEmpty)
         assertEquals("No events yet", vm.state.value.emptyText)
 
-        store.failing = true
+        store.failure = TestFailure()
         val failing = makeVM("p-3")
         failing.load()
         assertEquals(DisplayText.GENERIC_ERROR, failing.state.value.errorMessage)
@@ -206,14 +248,42 @@ class TimelineViewModelTest {
     @Test fun failedReloadKeepsTheEventsUntilOneSucceeds() = runTest {
         val vm = makeVM(zone = TOKYO)
         vm.load()
-        store.failing = true
+        store.failure = TestFailure()
         vm.load()
         assertEquals(DisplayText.GENERIC_ERROR, vm.state.value.errorMessage)
         // The phone's time zone, on a 24-hour clock.
         assertEquals(listOf("Today, 15:00", "Today, 18:00"), vm.state.value.rows.map { it.time })
 
-        store.failing = false
+        store.failure = null
         vm.load()
         assertNull(vm.state.value.errorMessage)
+    }
+
+    @Test fun someoneNoLongerLinkedGoesBackToTheList() = runTest {
+        val vm = makeVM()
+        val events = collect(vm.events)
+        store.failure = DomainException.NotFound("p-2")
+        vm.load()
+        assertEquals(listOf(TimelineViewModel.Event.Unlinked), events)
+        assertNull(vm.state.value.errorMessage)
+        assertFalse(vm.state.value.isLoading)
+    }
+
+    @Test fun loadingShowsUntilThereIsSomethingToShowAndOnRetry() = runTest {
+        val vm = makeVM()
+        store.failure = DomainException.Offline()
+        store.whileWaiting(vm::load) { assertTrue(vm.state.value.isLoading) }
+        assertFalse(vm.state.value.isLoading)
+        assertEquals(DisplayText.OFFLINE_ERROR, vm.state.value.errorMessage)
+
+        store.failure = null
+        store.whileWaiting(vm::load) {
+            assertTrue(vm.state.value.isLoading)
+            assertNull(vm.state.value.errorMessage)
+        }
+        assertFalse(vm.state.value.isLoading)
+        assertNull(vm.state.value.errorMessage)
+
+        store.whileWaiting(vm::load) { assertFalse(vm.state.value.isLoading) } // coming back reloads quietly
     }
 }

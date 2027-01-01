@@ -18,14 +18,15 @@ class LovedOnesViewModel(
     data class Event(val personId: String)
 
     fun load() {
+        setState { it.copy(isLoading = it.lovedOnes.isEmpty() || it.errorMessage != null, errorMessage = null) }
         viewModelScope.launch {
             try {
                 val list = getLovedOnes()
                 val now = time.now()
                 val texts = list.associate { it.id to DisplayText.lastCheckIn(it.lastCheckIn?.date, now, zone) }
-                setState { it.copy(lovedOnes = list, checkInTexts = texts, errorMessage = null) }
+                setState { it.copy(lovedOnes = list, checkInTexts = texts, isLoading = false) }
             } catch (e: Exception) {
-                setState { it.copy(errorMessage = DisplayText.GENERIC_ERROR) }
+                setState { it.copy(isLoading = false, errorMessage = DisplayText.error(e)) }
             }
         }
     }

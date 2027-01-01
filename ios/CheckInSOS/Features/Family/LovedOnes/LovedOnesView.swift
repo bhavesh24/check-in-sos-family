@@ -4,7 +4,7 @@ struct LovedOnesView: View {
     @State var viewModel: LovedOnesViewModel
 
     var body: some View {
-        FlowScreen(errorMessage: viewModel.errorMessage) {
+        FlowScreen(isLoading: viewModel.isLoading, errorMessage: viewModel.errorMessage, onRetry: viewModel.load) {
             GroupedList(items: viewModel.lovedOnes) { person in
                 Button { viewModel.select(person) } label: {
                     PersonRow(name: person.name, subtitle: viewModel.subtitle(for: person), score: person.lastCheckIn?.score,

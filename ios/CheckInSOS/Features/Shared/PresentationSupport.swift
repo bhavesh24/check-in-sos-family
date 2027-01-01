@@ -1,3 +1,4 @@
+import Domain
 import Foundation
 
 /// Step counts for the multi-step flows (docs/screens.md).
@@ -8,6 +9,12 @@ enum FlowSteps {
 /// Copy shared by several screens (docs/screens.md).
 enum DisplayText {
     static let genericError = "Something went wrong. Please try again."
+    static let offlineError = "Can't connect. Check your internet and try again."
+
+    /// What `error.message` says about a failed request.
+    static func error(_ error: any Error) -> String {
+        error as? DomainError == .offline ? offlineError : genericError
+    }
 
     /// "Score 76" / "No score yet" — list row subtitles.
     static func score(_ score: Int?) -> String {

@@ -17,23 +17,41 @@ import java.time.Instant
  * Stands in for the server, seeded with [MockFixtures]. The API replaces it behind the same repositories.
  *
  * @param now reference time the seeded check-ins are relative to.
+ * @param offlineFirstTry for UI tests: each kind of request fails once, then works.
  */
-class MockDataSource(private val now: Instant = MockFixtures.FIXED_NOW) {
+class MockDataSource(
+    private val now: Instant = MockFixtures.FIXED_NOW,
+    private val offlineFirstTry: Boolean = false,
+) {
+    private val tried = mutableSetOf<String>()
     private val statuses = MockFixtures.lovedOnes.map { person ->
         val scores = person.scoreRecords()
         LovedOneStatus(LovedOne(person.id, person.name, scores.lastOrNull()), scores)
     }
     private val events = MockFixtures.lovedOnes.associate { it.id to it.timeline() }
 
-    fun lovedOnes(): List<LovedOne> = statuses.map { it.lovedOne }
+    private fun connect(request: String) {
+        if (offlineFirstTry && tried.add(request)) throw DomainException.Offline()
+    }
 
-    fun status(personId: String): LovedOneStatus =
-        statuses.firstOrNull { it.lovedOne.id == personId } ?: throw DomainException.NotFound(personId)
+    fun lovedOnes(): List<LovedOne> {
+        connect("lovedOnes")
+        return statuses.map { it.lovedOne }
+    }
 
-    fun timeline(personId: String): List<TimelineEvent> = events[personId] ?: throw DomainException.NotFound(personId)
+    fun status(personId: String): LovedOneStatus {
+        connect("status")
+        return statuses.firstOrNull { it.lovedOne.id == personId } ?: throw DomainException.NotFound(personId)
+    }
+
+    fun timeline(personId: String): List<TimelineEvent> {
+        connect("timeline")
+        return events[personId] ?: throw DomainException.NotFound(personId)
+    }
 
     /** The user already has family (see docs/screens.md), so every low score alerts someone. */
     fun submit(answers: CheckInAnswers): CheckInResult {
+        connect("submit")
         val score = ScoreCalculator.score(answers)
         return CheckInResult(score, familyNotified = !ScoreThreshold.isGood(score))
     }

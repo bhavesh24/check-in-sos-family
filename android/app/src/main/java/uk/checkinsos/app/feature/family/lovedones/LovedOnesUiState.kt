@@ -7,6 +7,8 @@ import java.time.ZoneOffset
 
 data class LovedOnesUiState(
     val lovedOnes: List<LovedOne> = emptyList(),
+    /** True while there is nothing to show yet, and after "Try again". Other reloads are quiet. */
+    val isLoading: Boolean = false,
     val errorMessage: String? = null,
     /** "Last check-in …" text by person id, worked out against the clock when the list loaded. */
     val checkInTexts: Map<String, String> = emptyMap(),

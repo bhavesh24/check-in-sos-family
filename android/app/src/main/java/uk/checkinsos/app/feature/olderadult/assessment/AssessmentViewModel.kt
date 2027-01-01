@@ -32,7 +32,7 @@ class AssessmentViewModel(
                 setState { it.copy(isSubmitting = false) }
                 send(Event(result))
             } catch (e: Exception) {
-                setState { it.copy(isSubmitting = false, errorMessage = DisplayText.GENERIC_ERROR) }
+                setState { it.copy(isSubmitting = false, errorMessage = DisplayText.error(e)) }
             }
         }
     }

@@ -8,17 +8,29 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import uk.checkinsos.app.designsystem.FlowScreen
 import uk.checkinsos.app.designsystem.MessageText
 import uk.checkinsos.app.designsystem.TimelineRow
+import uk.checkinsos.app.feature.shared.EventEffect
 
 @Composable
-fun TimelineScreen(viewModel: TimelineViewModel, onBack: () -> Unit) {
+fun TimelineScreen(viewModel: TimelineViewModel, onBack: () -> Unit, onUnlinked: () -> Unit) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     LaunchedEffect(Unit) { viewModel.load() }
-    TimelineContent(state, onBack)
+    EventEffect(viewModel.events) {
+        when (it) {
+            TimelineViewModel.Event.Unlinked -> onUnlinked()
+        }
+    }
+    TimelineContent(state, onBack, onRetry = viewModel::load)
 }
 
 @Composable
-fun TimelineContent(state: TimelineUiState, onBack: () -> Unit) {
-    FlowScreen(title = "Timeline", onBack = onBack, errorMessage = state.errorMessage) {
+fun TimelineContent(state: TimelineUiState, onBack: () -> Unit, onRetry: () -> Unit) {
+    FlowScreen(
+        title = "Timeline",
+        onBack = onBack,
+        isLoading = state.isLoading,
+        errorMessage = state.errorMessage,
+        onRetry = onRetry,
+    ) {
         if (state.isEmpty) MessageText(state.emptyText, testTag = "timeline.empty")
         Column {
             state.rows.forEach { row ->

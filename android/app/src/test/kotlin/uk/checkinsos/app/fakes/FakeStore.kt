@@ -33,20 +33,21 @@ fun person(id: String, name: String, vararg checkIns: Pair<Int, Long>): LovedOne
     return LovedOneStatus(LovedOne(id, name, scores.lastOrNull()), scores)
 }
 
-/** In-memory fake for every repository (test-only). Set [failing] to make every call throw. */
+/** In-memory fake for every repository (test-only). Set [failure] to make every call throw it. */
 class FakeStore(
     private val statuses: List<LovedOneStatus> = emptyList(),
     private val events: Map<String, List<TimelineEvent>> = emptyMap(),
     private val result: CheckInResult = CheckInResult(76, familyNotified = false),
 ) : LovedOneRepository, CheckInRepository {
     val submitted = mutableListOf<CheckInAnswers>()
-    var failing = false
+    var failure: Exception? = null
 
-    /** When set, every check-in waits for it, to test a screen while it is sending. */
+    /** When set, every call waits for it, to test a screen while it is loading or sending. */
     var gate: CompletableDeferred<Unit>? = null
 
-    private fun check() {
-        if (failing) throw TestFailure()
+    private suspend fun check() {
+        gate?.await()
+        failure?.let { throw it }
     }
 
     override suspend fun lovedOnes(): List<LovedOne> = statuses.map { it.lovedOne }.also { check() }
@@ -56,11 +57,19 @@ class FakeStore(
     }
     override suspend fun timeline(personId: String): List<TimelineEvent> = events[personId].orEmpty().also { check() }
     override suspend fun submit(answers: CheckInAnswers): CheckInResult {
-        gate?.await()
         check()
         submitted += answers
         return result
     }
+}
+
+/** Runs [load] and looks at the screen while the answer is still on its way. */
+fun FakeStore.whileWaiting(load: () -> Unit, look: () -> Unit) {
+    val answer = CompletableDeferred<Unit>().also { gate = it }
+    load()
+    look()
+    answer.complete(Unit)
+    gate = null
 }
 
 /** Runs `viewModelScope` work eagerly on an unconfined test dispatcher. */

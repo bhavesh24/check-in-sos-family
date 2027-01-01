@@ -22,10 +22,12 @@ abstract class FlowTest {
     @get:Rule
     val rule = createAndroidComposeRule<ComponentActivity>()
 
+    protected open val container: AppContainer = AppContainer.forTesting()
+
     @Before
     fun launch() {
         if (onDevice) rule.enableAccessibilityChecks()
-        rule.setContent { CheckInSosRoot(AppContainer.forTesting()) }
+        rule.setContent { CheckInSosRoot(container) }
     }
 
     protected val home: HomeRobot get() = HomeRobot(rule).assertShown()

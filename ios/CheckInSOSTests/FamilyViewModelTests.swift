@@ -56,6 +56,20 @@ private let tokyo = TimeZone(identifier: "Asia/Tokyo")!
         await vm.load()
         #expect(vm.subtitle(for: vm.lovedOnes[0]) == "Last check-in Today, 17:00")
     }
+
+    @Test func loadingShowsUntilThereIsSomethingToShowAndOnRetry() async {
+        let vm = makeVM()
+        await store.setFailure(.offline)
+        await whileWaiting(store, vm.load) { #expect(vm.isLoading) }
+        #expect(!vm.isLoading)
+        #expect(vm.errorMessage == DisplayText.offlineError)
+
+        await store.setFailure(nil)
+        await whileWaiting(store, vm.load) { #expect(vm.isLoading && vm.errorMessage == nil) }
+        #expect(!vm.isLoading && vm.errorMessage == nil)
+
+        await whileWaiting(store, vm.load) { #expect(!vm.isLoading) } // coming back reloads quietly
+    }
 }
 
 @MainActor @Suite struct StatusViewModelTests {
@@ -65,10 +79,11 @@ private let tokyo = TimeZone(identifier: "Asia/Tokyo")!
         person("p-3", "Edith Clarke"),
     ])
     let timeline = Recorder<String>()
+    let unlinked = Recorder<Void>()
 
     func makeVM(_ id: String = "p-1", timeZone: TimeZone = .gmt) -> StatusViewModel {
         StatusViewModel(personId: id, getStatus: GetLovedOneStatus(lovedOnes: store), time: FixedTimeProvider(t0),
-                        timeZone: timeZone, onTimeline: timeline.record)
+                        timeZone: timeZone, onTimeline: timeline.record, onUnlinked: { unlinked.record(()) })
     }
 
     @Test func loadsStatusAndTrend() async {
@@ -116,10 +131,25 @@ private let tokyo = TimeZone(identifier: "Asia/Tokyo")!
         #expect(timeline.values == ["p-2"])
     }
 
-    @Test func missingPersonShowsError() async {
+    @Test func someoneNoLongerLinkedGoesBackToTheList() async {
         let vm = makeVM("nope")
         await vm.load()
-        #expect(vm.errorMessage == DisplayText.genericError)
+        #expect(unlinked.values.count == 1)
+        #expect(vm.errorMessage == nil && !vm.isLoading)
+    }
+
+    @Test func loadingShowsUntilThereIsSomethingToShowAndOnRetry() async {
+        let vm = makeVM()
+        await store.setFailure(.offline)
+        await whileWaiting(store, vm.load) { #expect(vm.isLoading) }
+        #expect(!vm.isLoading)
+        #expect(vm.errorMessage == DisplayText.offlineError)
+
+        await store.setFailure(nil)
+        await whileWaiting(store, vm.load) { #expect(vm.isLoading && vm.errorMessage == nil) }
+        #expect(!vm.isLoading && vm.errorMessage == nil)
+
+        await whileWaiting(store, vm.load) { #expect(!vm.isLoading) } // coming back reloads quietly
     }
 }
 
@@ -129,9 +159,11 @@ private let tokyo = TimeZone(identifier: "Asia/Tokyo")!
         TimelineEvent(id: "b", date: t0, kind: .score(76)),
     ]])
 
+    let unlinked = Recorder<Void>()
+
     func makeVM(_ id: String = "p-2", timeZone: TimeZone = .gmt) -> TimelineViewModel {
         TimelineViewModel(personId: id, getTimeline: GetTimeline(lovedOnes: store), time: FixedTimeProvider(t0),
-                          timeZone: timeZone)
+                          timeZone: timeZone, onUnlinked: { unlinked.record(()) })
     }
 
     @Test func rowsOldestFirstWithTimesAndColours() async {
@@ -170,5 +202,27 @@ private let tokyo = TimeZone(identifier: "Asia/Tokyo")!
         await store.setFailing(false)
         await vm.load()
         #expect(vm.errorMessage == nil)
+    }
+
+    @Test func someoneNoLongerLinkedGoesBackToTheList() async {
+        let vm = makeVM()
+        await store.setFailure(.notFound("p-2"))
+        await vm.load()
+        #expect(unlinked.values.count == 1)
+        #expect(vm.errorMessage == nil && !vm.isLoading)
+    }
+
+    @Test func loadingShowsUntilThereIsSomethingToShowAndOnRetry() async {
+        let vm = makeVM()
+        await store.setFailure(.offline)
+        await whileWaiting(store, vm.load) { #expect(vm.isLoading) }
+        #expect(!vm.isLoading)
+        #expect(vm.errorMessage == DisplayText.offlineError)
+
+        await store.setFailure(nil)
+        await whileWaiting(store, vm.load) { #expect(vm.isLoading && vm.errorMessage == nil) }
+        #expect(!vm.isLoading && vm.errorMessage == nil)
+
+        await whileWaiting(store, vm.load) { #expect(!vm.isLoading) } // coming back reloads quietly
     }
 }

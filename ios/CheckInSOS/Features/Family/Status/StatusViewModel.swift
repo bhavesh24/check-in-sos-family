@@ -6,6 +6,8 @@ import Observation
 @MainActor @Observable
 final class StatusViewModel {
     private(set) var status: LovedOneStatus?
+    /// True while there is nothing to show yet, and after "Try again". Other reloads are quiet.
+    private(set) var isLoading = false
     private(set) var errorMessage: String?
 
     let scoreCaption = "Current score"
@@ -30,22 +32,28 @@ final class StatusViewModel {
     private let time: any TimeProvider
     private let timeZone: TimeZone
     private let onTimeline: (String) -> Void
+    private let onUnlinked: () -> Void
 
     init(personId: String, getStatus: GetLovedOneStatus, time: any TimeProvider, timeZone: TimeZone,
-         onTimeline: @escaping (String) -> Void) {
+         onTimeline: @escaping (String) -> Void, onUnlinked: @escaping () -> Void) {
         self.personId = personId
         self.getStatus = getStatus
         self.time = time
         self.timeZone = timeZone
         self.onTimeline = onTimeline
+        self.onUnlinked = onUnlinked
     }
 
     func load() async {
+        isLoading = status == nil || errorMessage != nil
+        errorMessage = nil
+        defer { isLoading = false }
         do {
             status = try await getStatus(personId: personId)
-            errorMessage = nil
+        } catch DomainError.notFound {
+            onUnlinked()
         } catch {
-            errorMessage = DisplayText.genericError
+            errorMessage = DisplayText.error(error)
         }
     }
 

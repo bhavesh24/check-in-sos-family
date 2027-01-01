@@ -62,3 +62,21 @@ import Domain
             == CheckInResult(score: 38, familyNotified: true))
     }
 }
+
+@Suite struct OfflineFirstTryTests {
+    @Test func eachKindOfRequestFailsOnceThenWorks() async throws {
+        let source = MockDataSource(offlineFirstTry: true)
+        let lovedOnes = LovedOneRepositoryImpl(source: source)
+        let checkIns = CheckInRepositoryImpl(source: source)
+        let answers = CheckInAnswers(physical: .good, mood: .pleasant)
+        await #expect(throws: DomainError.offline) { try await lovedOnes.lovedOnes() }
+        await #expect(throws: DomainError.offline) { try await lovedOnes.status(personId: "p-1") }
+        await #expect(throws: DomainError.offline) { try await lovedOnes.timeline(personId: "p-1") }
+        await #expect(throws: DomainError.offline) { try await checkIns.submit(answers) }
+
+        #expect(try await lovedOnes.lovedOnes().count == 3)
+        #expect(try await lovedOnes.status(personId: "p-1").recentScores.count == 7)
+        #expect(try await lovedOnes.timeline(personId: "p-1").count == 8)
+        #expect(try await checkIns.submit(answers).score == 76)
+    }
+}

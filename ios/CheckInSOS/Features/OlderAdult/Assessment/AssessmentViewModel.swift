@@ -33,7 +33,7 @@ final class AssessmentViewModel {
         do {
             onSubmitted(try await submitCheckIn(CheckInAnswers(physical: physical, mood: mood)))
         } catch {
-            errorMessage = DisplayText.genericError
+            errorMessage = DisplayText.error(error)
         }
     }
 }

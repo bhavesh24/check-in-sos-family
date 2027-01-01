@@ -43,7 +43,8 @@ scales with the system font size, and dark mode is supported.
 - **Scoring:** the mock data scores check-ins with a **placeholder** formula. The backend will do this later.
   It reproduces the prototype's examples (Good + Pleasant = 76, Ill + Anxious = 38).
 - **Test mode:** fresh data, a fixed clock (2026-01-15 09:00 UTC) and UTC times. This is the
-  `-ui-testing` launch argument on iOS and `AppContainer.forTesting()` on Android.
+  `-ui-testing` launch argument on iOS and `AppContainer.forTesting()` on Android. Adding `-offline-first-try` or
+  `offlineFirstTry = true` makes each kind of request fail once, to test "Try again".
 
 ## Repository layout
 
@@ -122,8 +123,8 @@ Two **80% line-coverage gates** run on each platform. Neither threshold may be l
 
 | Gate | iOS | Android | Current |
 |---|---|---|---|
-| Overall (all tests, all layers) | merged `All.xcresult` + `scripts/check_ios_coverage.py` | Kover `koverVerify` (merged `all` variant: `:domain`, `:data`, `:app` debug) | iOS 97.0% (app target only, see below), Android 97.2% |
-| UI tests only, presentation layer | `UITests.xcresult` + `--scope presentation` | JaCoCo `uiCoverageVerify` (emulator) | iOS 97.5%, Android 97.6% |
+| Overall (all tests, all layers) | merged `All.xcresult` + `scripts/check_ios_coverage.py` | Kover `koverVerify` (merged `all` variant: `:domain`, `:data`, `:app` debug) | iOS 98.1% (app target only, see below), Android 96.1% |
+| UI tests only, presentation layer | `UITests.xcresult` + `--scope presentation` | JaCoCo `uiCoverageVerify` (emulator) | iOS 98.6%, Android 97.8% |
 
 The merged iOS bundle does not report the `CheckInCore` package, so the iOS overall gate measures the app
 target only. Domain and Data are at 100% when measured with `swift test --enable-code-coverage`.
