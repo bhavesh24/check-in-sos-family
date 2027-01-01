@@ -39,11 +39,11 @@ fun ScoreContent(state: ScoreUiState, onBack: () -> Unit, onDone: () -> Unit) {
                 textAlign = TextAlign.Center,
             )
         }
-        if (state.neighbourNotified) {
+        if (state.familyNotified) {
             MessageText(
                 state.notificationText,
                 Modifier.fillMaxWidth(),
-                testTag = "score.neighbourNotified",
+                testTag = "score.familyNotified",
                 textAlign = TextAlign.Center,
             )
         }

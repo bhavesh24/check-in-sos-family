@@ -17,14 +17,12 @@ final class AssessmentViewModel {
     private let submitAssessment: SubmitAssessment
     private let olderAdultId: String
     private let onSubmitted: (AssessmentResult) -> Void
-    private let onMissedCheckIn: () -> Void
 
     init(submitAssessment: SubmitAssessment, olderAdultId: String,
-         onSubmitted: @escaping (AssessmentResult) -> Void, onMissedCheckIn: @escaping () -> Void) {
+         onSubmitted: @escaping (AssessmentResult) -> Void) {
         self.submitAssessment = submitAssessment
         self.olderAdultId = olderAdultId
         self.onSubmitted = onSubmitted
-        self.onMissedCheckIn = onMissedCheckIn
     }
 
     func select(_ physical: PhysicalWellbeing) { self.physical = physical }
@@ -43,8 +41,6 @@ final class AssessmentViewModel {
             errorMessage = DisplayText.genericError
         }
     }
-
-    func showMissedCheckIn() { onMissedCheckIn() }
 }
 
 extension PhysicalWellbeing {

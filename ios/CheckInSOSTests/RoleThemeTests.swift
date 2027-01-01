@@ -5,18 +5,10 @@ import Testing
 
 /// Flow themes (docs/screens.md, "Flow themes"): each screen takes its Home card's role colour.
 @Suite struct RoleThemeTests {
-    private let alert = AlertSummary(id: "a-1", subjectName: "Arthur Patel", recipient: .neighbour,
-                                     acknowledgeBy: Date(timeIntervalSince1970: 0))
-
     @Test func routesMapToTheirFlowRole() {
-        #expect([Route.assessment, .score(score: 76, neighbourNotified: false), .noCheckIn].map(\.role)
-            == Array(repeating: .olderAdult, count: 3))
-        #expect([Route.lovedOnes, .status(olderAdultId: "oa-1"), .editNeighbour(olderAdultId: "oa-1"),
-                  .timeline(olderAdultId: "oa-1")].map(\.role) == Array(repeating: .family, count: 4))
-        #expect([Route.neighbours, .neighbourAlert(alert), .reached(alert), .escalate(alert),
-                  .alive(alert, calledNumber: nil)].map(\.role) == Array(repeating: .neighbour, count: 5))
-        #expect([Route.patients, .hospitalAlert(alert), .careStep(.inCare, alert)].map(\.role)
-            == Array(repeating: .hospital, count: 3))
+        #expect([Route.assessment, .score(score: 76, familyNotified: false)].map(\.role) == [.olderAdult, .olderAdult])
+        #expect([Route.lovedOnes, .status(olderAdultId: "oa-1"), .timeline(olderAdultId: "oa-1")].map(\.role)
+            == [.family, .family, .family])
     }
 
     @Test func homeBadgeUsesTheFlowPrimary() {
@@ -24,7 +16,7 @@ import Testing
         #expect(RoleTheme.forRole(.olderAdult).primaryHex == HexPair(light: 0x0F766E, dark: 0x2DD4BF))
     }
 
-    @Test(arguments: [Role.olderAdult, .family, .hospital, .neighbour])
+    @Test(arguments: Role.allCases)
     func everyThemePassesAAContrast(role: Role) {
         let theme = RoleTheme.forRole(role)
         let background = HexPair(light: 0xFFFFFF, dark: 0x0B1214)

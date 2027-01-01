@@ -67,19 +67,8 @@ private extension TimelineEventKind {
     var systemImage: String {
         switch self {
         case .score: "heart.text.square.fill"
-        case .missedCheckIn: "clock.badge.exclamationmark"
-        case .notificationSent: "bell.fill"
-        case .acknowledged: "hand.raised.fill"
-        case .neighbourReached: "figure.walk"
-        case .escalated: "exclamationmark.triangle.fill"
-        case .careOutcome(let outcome):
-            switch outcome {
-            case .inCare: "cross.case.fill"
-            case .recovering: "arrow.up.heart.fill"
-            case .allOk, .recovered, .alive: "checkmark.seal.fill"
-            case .badCondition: "exclamationmark.triangle.fill"
-            case .deceased: "heart.slash.fill"
-            }
+        case .lowScoreAlert: "bell.fill"
+        case .missedCheckInAlert: "clock.badge.exclamationmark"
         }
     }
 }

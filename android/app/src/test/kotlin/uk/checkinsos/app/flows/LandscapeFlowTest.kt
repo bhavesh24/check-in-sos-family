@@ -23,11 +23,11 @@ import uk.checkinsos.app.robots.HomeRobot
 class LandscapeFlowTest : FlowTest() {
     @Test fun olderAdultInLandscape() {
         home.chooseOlderAdult().assertAssessmentShown().answer("ill", "anxious").submit()
-            .assertScore(38, neighbourNotified = true)
+            .assertScore(38, familyNotified = true)
     }
 
-    @Test fun neighbourInLandscape() {
-        home.chooseNeighbour().assertListShown().simulateAlert().accept().confirmReached()
+    @Test fun familyInLandscape() {
+        home.chooseFamily().assertLovedOnesShown().openStatus("oa-2", "Arthur Patel").openTimeline()
     }
 }
 

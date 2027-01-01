@@ -2,7 +2,6 @@ import Domain
 import SwiftUI
 
 struct AssessmentView: View {
-    @Environment(\.roleTheme) private var theme
     @State var viewModel: AssessmentViewModel
 
     var body: some View {
@@ -25,11 +24,6 @@ struct AssessmentView: View {
                     .accessibilityIdentifier(option.testID)
                 }
             }
-            Button("Demo: missed check-in") { viewModel.showMissedCheckIn() }
-                .font(.body.weight(.semibold))
-                .foregroundStyle(theme.primary)
-                .frame(minHeight: Theme.minTouchTarget)
-                .accessibilityIdentifier("assessment.demoNoCheckIn")
         } actions: {
             Button("Submit") { Task { await viewModel.submit() } }
                 .buttonStyle(.primary)

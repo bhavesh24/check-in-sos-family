@@ -2,7 +2,7 @@ package uk.checkinsos.domain.service
 
 import java.time.Instant
 
-/** Injectable clock so countdowns and timestamps are deterministic in tests. */
+/** Injectable clock so timestamps are deterministic in tests. */
 fun interface TimeProvider {
     fun now(): Instant
 }

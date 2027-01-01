@@ -10,7 +10,6 @@ enum Theme {
     static let disabledBackground = Color(light: 0xE4E7EC, dark: 0x344054)
     static let disabledText = Color(light: 0x475467, dark: 0xD0D5DD)
     static let statusCritical = Color(light: 0xB42318, dark: 0xF97066)
-    static let statusWarning = Color(light: 0xB54708, dark: 0xFDB022)
     static let statusOk = Color(light: 0x067647, dark: 0x47CD89)
     static let onRole = Color(light: 0xFFFFFF, dark: 0x0B1214)
     static let cardBorder = Color(light: 0xE4E7EC, dark: 0x344054)
@@ -38,7 +37,6 @@ enum Theme {
     static func color(for severity: TimelineSeverity) -> Color {
         switch severity {
         case .critical: statusCritical
-        case .warning: statusWarning
         case .ok: statusOk
         }
     }
@@ -72,12 +70,6 @@ struct RoleTheme: Equatable, Sendable {
         case .family:
             RoleTheme(primaryHex: HexPair(light: 0x6941C6, dark: 0xB692F6),
                       onPrimaryHex: onRole, surfaceTintHex: HexPair(light: 0xF4F3FF, dark: 0x1C1830))
-        case .hospital:
-            RoleTheme(primaryHex: HexPair(light: 0x175CD3, dark: 0x84ADFF),
-                      onPrimaryHex: onRole, surfaceTintHex: HexPair(light: 0xEFF8FF, dark: 0x111C2E))
-        case .neighbour:
-            RoleTheme(primaryHex: HexPair(light: 0xB93815, dark: 0xF38744),
-                      onPrimaryHex: onRole, surfaceTintHex: HexPair(light: 0xFEF6EE, dark: 0x2A1A12))
         }
     }
 

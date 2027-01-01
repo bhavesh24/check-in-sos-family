@@ -24,10 +24,10 @@ public struct Assessment: Equatable, Sendable {
 /// Outcome of `SubmitAssessment`.
 public struct AssessmentResult: Equatable, Sendable {
     public let score: Int
-    public let neighbourNotified: Bool
+    public let familyNotified: Bool
 
-    public init(score: Int, neighbourNotified: Bool) {
+    public init(score: Int, familyNotified: Bool) {
         self.score = score
-        self.neighbourNotified = neighbourNotified
+        self.familyNotified = familyNotified
     }
 }

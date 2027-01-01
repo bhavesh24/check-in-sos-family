@@ -2,7 +2,7 @@ package uk.checkinsos.app.feature.shared
 
 import uk.checkinsos.domain.service.ScoreCalculator
 
-/** How a check-in score is coloured on the Score ring. Follows the EscalationPolicy bands. */
+/** How a check-in score is coloured on the Score ring. */
 enum class ScoreBand {
     /** ≥ 70: no alert. */
     GOOD,

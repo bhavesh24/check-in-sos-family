@@ -10,17 +10,11 @@ public enum MockFixtures {
 
     static func olderAdults() -> [OlderAdult] {
         [
-            OlderAdult(id: "oa-1", name: "Margaret Wilson", latestScore: 76, neighbour: Neighbour(
-                firstName: "Alex", lastName: "Brown", email: "alex.brown@example.com", mobile: "07700900123")),
-            OlderAdult(id: "oa-2", name: "Arthur Patel", latestScore: 38, neighbour: Neighbour(
-                firstName: "Priya", lastName: "Shah", email: "priya.shah@example.com", mobile: "07700900456")),
-            OlderAdult(id: "oa-3", name: "Edith Clarke", latestScore: nil, neighbour: Neighbour(
-                firstName: "Tom", middleName: "J", lastName: "Hughes", email: "tom.hughes@example.com", mobile: "07700900789")),
+            OlderAdult(id: "oa-1", name: "Margaret Wilson", latestScore: 76),
+            OlderAdult(id: "oa-2", name: "Arthur Patel", latestScore: 38),
+            OlderAdult(id: "oa-3", name: "Edith Clarke", latestScore: nil),
         ]
     }
-
-    /// Patient id → older adult id, in list order.
-    static let patients: [(id: String, olderAdultId: String)] = [("p-1", "oa-2"), ("p-2", "oa-3"), ("p-3", "oa-1")]
 
     /// Daily check-ins for the trend chart, oldest first. Each list's last score is the adult's latest score,
     /// taken at the same time as their "Score N" timeline event; earlier ones are one day apart.
@@ -36,13 +30,7 @@ public enum MockFixtures {
         [
             ("oa-1", 60, .score(76)),
             ("oa-2", 180, .score(38)),
-            ("oa-2", 179, .notificationSent(level: 1)),
-            ("oa-2", 170, .acknowledged(level: 1)),
-            ("oa-2", 155, .neighbourReached),
-            ("oa-2", 150, .escalated(level: 2)),
-            ("oa-2", 140, .acknowledged(level: 2)),
-            ("oa-2", 90, .careOutcome(.inCare)),
-            ("oa-2", 10, .careOutcome(.recovered)),
+            ("oa-2", 180, .lowScoreAlert),
         ]
     }
 }

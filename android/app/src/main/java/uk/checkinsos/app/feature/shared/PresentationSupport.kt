@@ -12,28 +12,14 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
-import uk.checkinsos.domain.model.Alert
-import uk.checkinsos.domain.model.AlertRecipient
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
-/** The parts of an [Alert] the help flows need; travels through navigation routes as primitives. */
-data class AlertSummary(
-    val id: String,
-    val subjectName: String,
-    val recipient: AlertRecipient,
-    val acknowledgeBy: Instant,
-) {
-    constructor(alert: Alert) : this(alert.id, alert.subjectName, alert.recipient, alert.acknowledgeBy)
-}
-
 /** Step counts for the multi-step flows (docs/screens.md). */
 object FlowSteps {
     const val OLDER_ADULT = 2
-    const val NEIGHBOUR = 4
-    const val HOSPITAL = 5
 }
 
 /** Copy shared by several screens (docs/screens.md). */
@@ -66,10 +52,6 @@ object DisplayText {
             .map { it.first().uppercaseChar() }
             .joinToString("")
     }
-
-    /** `mm:ss`, or "Time expired" once the deadline has passed. */
-    fun countdown(seconds: Long): String =
-        if (seconds <= 0) "Time expired" else "%02d:%02d".format(seconds / 60, seconds % 60)
 }
 
 /** `VERY_SICK` → `verySick`, matching the shared test IDs (e.g. `assessment.physical.verySick`). */

@@ -26,14 +26,9 @@ data class AppColors(
     val disabledBackground: Color,
     val disabledText: Color,
     val statusCritical: Color,
-    val statusWarning: Color,
     val statusOk: Color,
     val roleFamily: Color,
-    val roleHospital: Color,
-    val roleNeighbour: Color,
     val tintFamily: Color,
-    val tintHospital: Color,
-    val tintNeighbour: Color,
     /** Icon colour on a role badge; passes 4.5:1 on every role colour. */
     val onRole: Color,
     val cardBorder: Color,
@@ -53,8 +48,6 @@ data class AppColors(
     fun forRole(role: Role): Color = when (role) {
         Role.OLDER_ADULT -> primary
         Role.FAMILY -> roleFamily
-        Role.HOSPITAL -> roleHospital
-        Role.NEIGHBOUR -> roleNeighbour
     }
 
     /**
@@ -64,13 +57,10 @@ data class AppColors(
     fun forFlow(role: Role): AppColors = when (role) {
         Role.OLDER_ADULT -> this
         Role.FAMILY -> copy(primary = roleFamily, onPrimary = onRole, surfaceTint = tintFamily)
-        Role.HOSPITAL -> copy(primary = roleHospital, onPrimary = onRole, surfaceTint = tintHospital)
-        Role.NEIGHBOUR -> copy(primary = roleNeighbour, onPrimary = onRole, surfaceTint = tintNeighbour)
     }
 
     fun forSeverity(severity: TimelineSeverity): Color = when (severity) {
         TimelineSeverity.CRITICAL -> statusCritical
-        TimelineSeverity.WARNING -> statusWarning
         TimelineSeverity.OK -> statusOk
     }
 }
@@ -79,9 +69,9 @@ val LightAppColors = AppColors(
     primary = Color(0xFF0F766E), onPrimary = Color(0xFFFFFFFF), background = Color(0xFFFFFFFF),
     surfaceTint = Color(0xFFF0FDFA), text = Color(0xFF101828), secondaryText = Color(0xFF475467),
     disabledBackground = Color(0xFFE4E7EC), disabledText = Color(0xFF475467),
-    statusCritical = Color(0xFFB42318), statusWarning = Color(0xFFB54708), statusOk = Color(0xFF067647),
-    roleFamily = Color(0xFF6941C6), roleHospital = Color(0xFF175CD3), roleNeighbour = Color(0xFFB93815),
-    tintFamily = Color(0xFFF4F3FF), tintHospital = Color(0xFFEFF8FF), tintNeighbour = Color(0xFFFEF6EE),
+    statusCritical = Color(0xFFB42318), statusOk = Color(0xFF067647),
+    roleFamily = Color(0xFF6941C6),
+    tintFamily = Color(0xFFF4F3FF),
     onRole = Color(0xFFFFFFFF), cardBorder = Color(0xFFE4E7EC),
     scoreMild = Color(0xFFF04438), scoreModerate = Color(0xFFD92D20), scoreSevere = Color(0xFF912018),
 )
@@ -90,9 +80,9 @@ val DarkAppColors = AppColors(
     primary = Color(0xFF2DD4BF), onPrimary = Color(0xFF042F2E), background = Color(0xFF0B1214),
     surfaceTint = Color(0xFF132326), text = Color(0xFFF2F4F7), secondaryText = Color(0xFFD0D5DD),
     disabledBackground = Color(0xFF344054), disabledText = Color(0xFFD0D5DD),
-    statusCritical = Color(0xFFF97066), statusWarning = Color(0xFFFDB022), statusOk = Color(0xFF47CD89),
-    roleFamily = Color(0xFFB692F6), roleHospital = Color(0xFF84ADFF), roleNeighbour = Color(0xFFF38744),
-    tintFamily = Color(0xFF1C1830), tintHospital = Color(0xFF111C2E), tintNeighbour = Color(0xFF2A1A12),
+    statusCritical = Color(0xFFF97066), statusOk = Color(0xFF47CD89),
+    roleFamily = Color(0xFFB692F6),
+    tintFamily = Color(0xFF1C1830),
     onRole = Color(0xFF0B1214), cardBorder = Color(0xFF344054),
     scoreMild = Color(0xFFFDA29B), scoreModerate = Color(0xFFF97066), scoreSevere = Color(0xFFF04438),
 )

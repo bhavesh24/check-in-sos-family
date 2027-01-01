@@ -5,19 +5,18 @@
 > **Being rebuilt.** This started as a copy of [Check-in SOS](https://github.com/bhavesh24/Check-in-SOS)
 > and is becoming a family-only app. [`docs/screens.md`](docs/screens.md) describes the finished app and
 > [`intent.md`](intent.md) the steps to get there. Until those are done, **the rest of this README
-> describes what the apps do today**, which is still the original four-role version.
+> describes what the apps do today**. The neighbour and hospital flows are already gone.
 >
 > It is called "Check-in Family" on the phone and its app ID is `uk.checkinsos.family`, so it installs
 > next to the original.
 
 Two native apps built from one design: **iOS** (SwiftUI) and **Android** (Jetpack Compose). The app
-lets an older adult do a daily wellbeing check-in. A low score, or a missed check-in, alerts their
-neighbour, who can escalate to emergency services. Family members follow a timeline, and hospitals
-record the care outcome.
+lets someone do a daily wellbeing check-in, and lets their family see how they are doing. A score
+below 70 is marked as an alert on the family's timeline.
 
-This build covers **only the screens after sign-in**, for four roles: older adult, concerned family,
-neighbour and hospital. A role picker stands in for login. Everything runs on **mock data**: there is
-no backend, no authentication and no real notifications.
+This build covers **only the screens after sign-in**. Home has two cards, one for checking in and one
+for family. Everything runs on **mock data**: there is no backend, no authentication and no real
+notifications.
 
 Both apps show the same copy, mock data, test IDs and behaviour. The single source of truth for the
 finished app is [`docs/screens.md`](docs/screens.md). Day-to-day working notes for contributors (and Claude) are in
@@ -27,25 +26,20 @@ finished app is [`docs/screens.md`](docs/screens.md). Day-to-day working notes f
 
 | Role | Flow |
 |---|---|
-| Home | Role picker: "Old age adult" / "Concerned family" / "Hospital" / "Neighbour" |
-| Older adult | Assessment (physical + mood) → Score (below 70: "A notification has been sent to your neighbour") · demo "missed check-in" screen |
-| Concerned family | Loved ones → Current status (score + 1st-level neighbour) → Edit neighbour (validated) · Timeline |
-| Neighbour | Neighbours → *Simulate alert* → Help (Accept + countdown) → Have you reached? → Escalate? → 999/111 → Is your neighbour alive? |
-| Hospital | Patients → *Simulate alert* → Help → In care? → Recovering? → Recovered? / Bad condition? → Is the patient alive? |
+| Home | "Old age adult" / "Concerned family" |
+| Older adult | Assessment (physical + mood) → Score (below 70: "We're letting your family know you may need them.") |
+| Concerned family | Loved ones → Current status (score, last check-in and recent scores) → Timeline |
 
 Every screen has a back control. Multi-step flows show
-"Step N of M". Each flow is themed in the colour of the Home card that starts it (teal, purple, blue or
-orange), and every theme passes WCAG AA, touch targets are at least 48 pt/dp, text
+"Step N of M". Each flow is themed in the colour of the Home card that starts it (teal or
+purple), and every theme passes WCAG AA, touch targets are at least 48 pt/dp, text
 scales with the system font size, and dark mode is supported.
 
 ### What is mocked
 - **Data:** an in-memory `MockDataSource` seeded with three older adults (Margaret Wilson 76, Arthur
-  Patel 38, Edith Clarke with no score yet), three hospital patients and a sample timeline. Changes
+  Patel 38, Edith Clarke with no score yet) and a sample timeline. Changes
   last until the app is killed.
-- **Push notifications:** replaced by a **Simulate alert** button on the Neighbours and Patients lists.
-  It raises an alert about the lowest-scoring person (Arthur Patel, with a 20-minute deadline).
-- **Calling emergency services:** **999 / 111 never dial.** The next screen shows "Demo: would call
-  999" instead.
+- **Notifications:** none are sent. A low score only adds "You were alerted: low score" to the timeline.
 - **Scoring:** `ScoreCalculator` is a **placeholder** formula, because none is specified yet.
   It reproduces the prototype's examples (Good + Pleasant = 76, Ill + Anxious = 38).
 - **Test mode:** fresh data, a fixed clock (2026-01-15 09:00 UTC) and UTC times. This is the
@@ -77,11 +71,11 @@ this:
 
 | Layer | iOS | Android | Depends on |
 |---|---|---|---|
-| Domain: entities, repository interfaces, use cases, `ScoreCalculator`, `EscalationPolicy` | `CheckInCore/Domain` | `:domain` | nothing |
+| Domain: entities, repository interfaces, use cases, `ScoreCalculator` | `CheckInCore/Domain` | `:domain` | nothing |
 | Data: `MockDataSource` + repository implementations | `CheckInCore/Data` | `:data` | Domain |
 | Presentation: one View + ViewModel per screen, design system, navigation | app target | `:app` | Domain (Data only in `AppContainer`) |
 
-- **Use cases** do one action each (`SubmitAssessment`, `SimulateAlert`, `RecordCareOutcome`, …).
+- **Use cases** do one action each (`SubmitAssessment`, `GetLovedOnes`, `GetTimeline`, …).
 - **ViewModels never navigate.** They report outcomes, and the router maps those to screens:
   - iOS: closures, with `AppRouter` and its `[Route]` path.
   - Android: one-off events, with a Navigation Compose `NavHost` and type-safe routes.
@@ -128,8 +122,11 @@ Two **80% line-coverage gates** run on each platform. Neither threshold may be l
 
 | Gate | iOS | Android | Current |
 |---|---|---|---|
-| Overall (all tests, all layers) | merged `All.xcresult` + `scripts/check_ios_coverage.py` | Kover `koverVerify` (merged `all` variant: `:domain`, `:data`, `:app` debug) | iOS 98.6%, Android 99.7% |
-| UI tests only, presentation layer | `UITests.xcresult` + `--scope presentation` | JaCoCo `uiCoverageVerify` (emulator) | iOS 98.4%, Android 97.4% |
+| Overall (all tests, all layers) | merged `All.xcresult` + `scripts/check_ios_coverage.py` | Kover `koverVerify` (merged `all` variant: `:domain`, `:data`, `:app` debug) | iOS 97.1% (app target only, see below), Android 95.9% |
+| UI tests only, presentation layer | `UITests.xcresult` + `--scope presentation` | JaCoCo `uiCoverageVerify` (emulator) | iOS 97.5%, Android 97.4% |
+
+The merged iOS bundle does not report the `CheckInCore` package, so the iOS overall gate measures the app
+target only. Domain and Data are at 100% when measured with `swift test --enable-code-coverage`.
 
 The exact commands are in [`CLAUDE.md`](CLAUDE.md#commands). In short:
 ```sh
@@ -184,25 +181,13 @@ and macOS minutes use it up about 10× faster. The iOS UI tests take about 15 mi
 | | iOS | Android |
 |---|---|---|
 | Back | Navigation-bar back button (`nav.back`), plus the edge swipe | Top-app-bar up button (`nav.back`), plus system back |
-| Emergency choice | Action sheet. On iOS 26+ it's a popover with no Cancel button (tap outside to dismiss) | Material dialog with Cancel / 999 / 111 |
-| Keyboard | "Done" button above the keyboard (`keyboard.done`), because the phone pad has no return key | The keyboard's own Next/Done action |
 | Screen title in tests | Navigation bar title | `screen.title` tag |
 
 ## Open questions
 
-These rules are specified but not implemented in this build yet (details in
-[`docs/screens.md`](docs/screens.md)):
-- A check-in counts as missed after **24 hours**, and the 1st-level neighbour is notified.
-- If the neighbour doesn't acknowledge in time, the alert escalates to the empanelled hospitals.
-- Family members get an update on every health change, and whenever a level misses its notification.
+See also the open questions in [`docs/screens.md`](docs/screens.md).
 
-Still open:
 1. **Scoring formula.** The formula is a placeholder; its thresholds and weights need clinical input.
-2. **Death-notification consent.** Who may see "Reported deceased", and how is the family told?
-3. **Acknowledgement deadline for a missed check-in.** Deadlines are specified only by score band,
-   and a missed check-in has no score. This uses 15 minutes as a placeholder.
-4. **"Not in bad condition" / "not yet recovered".** The prototype doesn't say what to record, so
-   these return to the list without recording an outcome.
 
 ## Toolchain
 - **iOS:** Swift 6 (strict concurrency), SwiftUI with Observation, iOS 17+, XcodeGen.

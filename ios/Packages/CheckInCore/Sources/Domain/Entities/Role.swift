@@ -1,4 +1,4 @@
-/// The four user types of Check-in SOS.
+/// The two flows, one per Home card.
 public enum Role: String, CaseIterable, Sendable {
-    case olderAdult, family, hospital, neighbour
+    case olderAdult, family
 }

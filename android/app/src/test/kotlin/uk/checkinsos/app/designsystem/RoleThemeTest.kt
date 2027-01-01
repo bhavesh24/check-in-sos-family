@@ -3,25 +3,13 @@ package uk.checkinsos.app.designsystem
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 import org.junit.Test
-import uk.checkinsos.app.feature.shared.AlertSummary
-import uk.checkinsos.app.navigation.Routes
-import uk.checkinsos.domain.model.AlertRecipient
 import uk.checkinsos.domain.model.Role
-import java.time.Instant
 import kotlin.test.assertEquals
 import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
 /** Flow themes (docs/screens.md, "Flow themes"): each screen takes its Home card's role colour. */
 class RoleThemeTest {
-    private fun alert(recipient: AlertRecipient) = AlertSummary("a-1", "Arthur Patel", recipient, Instant.EPOCH)
-
-    @Test
-    fun alertRoutesMapToTheirFlowRole() {
-        assertEquals(Role.NEIGHBOUR, Routes.helpAlert(alert(AlertRecipient.NEIGHBOUR)).role)
-        assertEquals(Role.HOSPITAL, Routes.helpAlert(alert(AlertRecipient.HOSPITAL)).role)
-    }
-
     @Test
     fun flowColoursUseTheRoleColour() {
         assertSame(LightAppColors, LightAppColors.forFlow(Role.OLDER_ADULT))
@@ -29,8 +17,8 @@ class RoleThemeTest {
         assertEquals(Color(0xFF6941C6), family.primary)
         assertEquals(Color(0xFFFFFFFF), family.onPrimary)
         assertEquals(Color(0xFFF4F3FF), family.surfaceTint)
-        assertEquals(Color(0xFF84ADFF), DarkAppColors.forFlow(Role.HOSPITAL).primary)
-        assertEquals(Color(0xFF2A1A12), DarkAppColors.forFlow(Role.NEIGHBOUR).surfaceTint)
+        assertEquals(Color(0xFFB692F6), DarkAppColors.forFlow(Role.FAMILY).primary)
+        assertEquals(Color(0xFF1C1830), DarkAppColors.forFlow(Role.FAMILY).surfaceTint)
     }
 
     @Test

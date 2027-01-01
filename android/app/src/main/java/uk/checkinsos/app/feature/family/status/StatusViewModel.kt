@@ -9,7 +9,7 @@ import uk.checkinsos.domain.usecase.GetLovedOneStatus
 import uk.checkinsos.domain.usecase.GetScoreHistory
 import java.time.ZoneId
 
-/** Reloads on every appearance so an edited neighbour shows straight away. */
+/** Reloads on every appearance. */
 class StatusViewModel(
     private val olderAdultId: String,
     private val getStatus: GetLovedOneStatus,
@@ -18,10 +18,8 @@ class StatusViewModel(
     private val zone: ZoneId,
 ) : FlowViewModel<StatusUiState, StatusViewModel.Event>(StatusUiState()) {
 
-    sealed interface Event {
-        data class EditNeighbour(val olderAdultId: String) : Event
-        data class Timeline(val olderAdultId: String) : Event
-    }
+    /** Open the Timeline of [olderAdultId]. */
+    data class Event(val olderAdultId: String)
 
     fun load() {
         viewModelScope.launch {
@@ -36,6 +34,5 @@ class StatusViewModel(
         }
     }
 
-    fun editNeighbour() = send(Event.EditNeighbour(olderAdultId))
-    fun openTimeline() = send(Event.Timeline(olderAdultId))
+    fun openTimeline() = send(Event(olderAdultId))
 }

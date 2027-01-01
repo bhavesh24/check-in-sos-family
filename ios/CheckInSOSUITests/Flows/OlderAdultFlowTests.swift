@@ -6,16 +6,16 @@ final class OlderAdultFlowTests: UITestCase {
         robot.assertEnabled("assessment.submit", false)
         robot.answer(physical: "good", mood: "pleasant")
             .submit()
-            .assertScore(76, neighbourNotified: false)
+            .assertScore(76, familyNotified: false)
             .done()
             .assertShown()
     }
 
-    func testUnwellAnswersNotifyNeighbour() {
+    func testUnwellAnswersNotifyFamily() {
         home.chooseOlderAdult()
             .answer(physical: "ill", mood: "anxious")
             .submit()
-            .assertScore(38, neighbourNotified: true)
+            .assertScore(38, familyNotified: true)
     }
 
     func testChangingAnswersBeforeSubmitting() {
@@ -23,12 +23,6 @@ final class OlderAdultFlowTests: UITestCase {
             .answer(physical: "verySick", mood: "depressed")
             .answer(physical: "fine", mood: "happy")
             .submit()
-            .assertScore(100, neighbourNotified: false)
-    }
-
-    func testNoCheckInScreen() {
-        home.chooseOlderAdult().openMissedCheckIn()
-            .back(to: OlderAdultRobot.self)
-            .assertAssessmentShown()
+            .assertScore(100, familyNotified: false)
     }
 }

@@ -16,10 +16,7 @@ class AssessmentViewModel(
     private val olderAdultId: String,
 ) : FlowViewModel<AssessmentUiState, AssessmentViewModel.Event>(AssessmentUiState()) {
 
-    sealed interface Event {
-        data class Submitted(val result: AssessmentResult) : Event
-        data object MissedCheckIn : Event
-    }
+    data class Event(val result: AssessmentResult)
 
     fun select(physical: PhysicalWellbeing) = setState { it.copy(physical = physical) }
     fun select(mood: Mood) = setState { it.copy(mood = mood) }
@@ -34,12 +31,10 @@ class AssessmentViewModel(
             try {
                 val result = submitAssessment(olderAdultId, Assessment(physical, mood))
                 setState { it.copy(isSubmitting = false) }
-                send(Event.Submitted(result))
+                send(Event(result))
             } catch (e: Exception) {
                 setState { it.copy(isSubmitting = false, errorMessage = DisplayText.GENERIC_ERROR) }
             }
         }
     }
-
-    fun showMissedCheckIn() = send(Event.MissedCheckIn)
 }

@@ -1,6 +1,6 @@
 import Domain
 
-/// How a check-in score is coloured on the Score ring. Follows the EscalationPolicy bands.
+/// How a check-in score is coloured on the Score ring.
 enum ScoreBand: Equatable {
     /// ≥ 70: no alert.
     case good

@@ -15,22 +15,5 @@ final class AccessibilityAuditTests: UITestCase {
         robot.audit()
         robot.openStatus("oa-2", name: "Arthur Patel").audit()
         robot.openTimeline().audit()
-        robot.back(to: FamilyRobot.self).editNeighbour().audit()
-    }
-
-    func testNeighbourScreens() {
-        let robot = home.chooseNeighbour().assertListShown()
-        robot.audit()
-        robot.simulateAlert().audit()
-        robot.accept().audit()
-        robot.confirmReached().audit()
-        robot.alertEmergencyServices().call("999").audit()
-    }
-
-    func testHospitalScreens() {
-        let robot = home.chooseHospital().assertListShown()
-        robot.audit()
-        robot.simulateAlert().audit()
-        robot.accept().audit()
     }
 }

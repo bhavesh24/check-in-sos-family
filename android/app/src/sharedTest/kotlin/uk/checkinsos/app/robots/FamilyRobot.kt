@@ -2,7 +2,6 @@ package uk.checkinsos.app.robots
 
 import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.junit4.ComposeTestRule
-import androidx.compose.ui.test.performTextReplacement
 
 class FamilyRobot(rule: ComposeTestRule) : Robot(rule) {
     fun assertLovedOnesShown() = apply {
@@ -18,33 +17,14 @@ class FamilyRobot(rule: ComposeTestRule) : Robot(rule) {
         assertTitle(name)
     }
 
-    fun assertStatus(scoreLabel: String, neighbour: String) = apply {
+    fun assertStatus(scoreLabel: String) = apply {
         assertLabel("status.score", scoreLabel)
-        assertText("status.neighbour", "1st level: $neighbour")
     }
 
     /** "Last check-in …" line, and the trend chart's label (null when it is hidden). */
     fun assertCheckIns(lastCheckIn: String, trend: String?) = apply {
         assertText("status.lastCheckIn", lastCheckIn)
         if (trend != null) assertLabel("status.trend", trend) else assertMissing("status.trend")
-    }
-
-    fun editNeighbour() = apply {
-        tap("status.editNeighbour")
-        assertTitle("Edit Neighbour")
-    }
-
-    fun assertField(field: String, value: String) = apply { assertFieldValue("editNeighbour.$field", value) }
-
-    fun replace(field: String, text: String) = apply {
-        waitFor("editNeighbour.$field").performTextReplacement(text)
-    }
-
-    fun save() = apply { tap("editNeighbour.save") }
-
-    fun assertError(message: String) = apply {
-        assertText("editNeighbour.error", message)
-        assertTitle("Edit Neighbour")
     }
 
     fun openTimeline() = apply {
