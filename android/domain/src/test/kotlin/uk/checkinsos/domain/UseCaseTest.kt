@@ -37,11 +37,13 @@ class SubmitAssessmentTest {
         val result = submit("oa-1", Assessment(PhysicalWellbeing.ILL, Mood.ANXIOUS))
         assertEquals(AssessmentResult(38, familyNotified = true), result)
         assertEquals(listOf(TimelineEventKind.Score(38), TimelineEventKind.LowScoreAlert), store.kinds)
+        assertEquals(listOf(T0, T0), store.events.map { it.date })
     }
 
     @Test fun unknownOlderAdultThrows() = runTest {
         val error = assertFailsWith<DomainException.NotFound> { submit("nope", Assessment(PhysicalWellbeing.FINE, Mood.HAPPY)) }
         assertEquals("nope", error.id)
+        assertEquals(emptyList(), store.events)
     }
 }
 
@@ -54,7 +56,8 @@ class FamilyUseCaseTest {
     }
 
     @Test fun scoreHistoryIsTheLatestSevenOldestFirst() = runTest {
-        for (day in 8 downTo 0) store.recordScore("oa-1", 60 + day, T0.minusSeconds(day * 86_400L))
+        // Stored newest first, so the use case has to sort.
+        for (day in 0..8) store.recordScore("oa-1", 60 + day, T0.minusSeconds(day * 86_400L))
         val history = GetScoreHistory(store)("oa-1")
         assertEquals(listOf(66, 65, 64, 63, 62, 61, 60), history.map { it.score })
         assertEquals(T0, history.last().date)

@@ -51,6 +51,7 @@ Scores, alerts and missed check-ins are decided by the backend; its rules are in
   | The person is no longer linked to me | Goes back to Loved ones, which reloads |
 
 - A list or status that failed to load also has a "Try again" button `error.retry`.
+- If a reload fails, what was already showing stays and the error is added. Messages such as "No events yet" appear only after a successful load.
 - UI-test launch: iOS launch argument `-ui-testing`; Android test `AppContainer`. Both use fresh mock data and the fixed clock below, and start signed in. Adding `-signed-out` (iOS) or the signed-out container (Android) starts at Welcome.
 
 ## Design tokens

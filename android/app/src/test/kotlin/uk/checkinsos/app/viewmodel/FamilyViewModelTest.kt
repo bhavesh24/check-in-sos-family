@@ -19,12 +19,16 @@ import uk.checkinsos.domain.usecase.GetLovedOnes
 import uk.checkinsos.domain.usecase.GetScoreHistory
 import uk.checkinsos.domain.usecase.GetTimeline
 import java.time.Duration
+import java.time.ZoneId
 import java.time.ZoneOffset
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import org.junit.Rule
 import org.junit.Test
+
+private val TOKYO = ZoneId.of("Asia/Tokyo")
 
 class LovedOnesViewModelTest {
     @get:Rule val main = MainDispatcherRule()
@@ -37,7 +41,8 @@ class LovedOnesViewModelTest {
         ),
     )
 
-    private fun makeVM() = LovedOnesViewModel(GetLovedOnes(store), FixedTimeProvider(T0), ZoneOffset.UTC)
+    private fun makeVM(zone: ZoneId = ZoneOffset.UTC) =
+        LovedOnesViewModel(GetLovedOnes(store), FixedTimeProvider(T0), zone)
 
     @Test fun loadsAndSelects() = runTest {
         val vm = makeVM()
@@ -60,14 +65,34 @@ class LovedOnesViewModelTest {
         vm.load()
         assertEquals(DisplayText.GENERIC_ERROR, vm.state.value.errorMessage)
     }
+
+    @Test fun failedReloadKeepsTheListUntilOneSucceeds() = runTest {
+        val vm = makeVM()
+        vm.load()
+        store.failing = true
+        vm.load()
+        assertEquals(DisplayText.GENERIC_ERROR, vm.state.value.errorMessage)
+        assertEquals(4, vm.state.value.lovedOnes.size)
+
+        store.failing = false
+        vm.load()
+        assertNull(vm.state.value.errorMessage)
+    }
+
+    @Test fun timesUseThePhonesTimeZone() = runTest {
+        val vm = makeVM(TOKYO)
+        vm.load()
+        val state = vm.state.value
+        assertEquals("Last check-in Today, 17:00", state.subtitle(state.lovedOnes[0]))
+    }
 }
 
 class StatusViewModelTest {
     @get:Rule val main = MainDispatcherRule()
     private val store = FakeStore()
 
-    private fun makeVM(id: String = "oa-1") =
-        StatusViewModel(id, GetLovedOneStatus(store), GetScoreHistory(store), FixedTimeProvider(T0), ZoneOffset.UTC)
+    private fun makeVM(id: String = "oa-1", zone: ZoneId = ZoneOffset.UTC) =
+        StatusViewModel(id, GetLovedOneStatus(store), GetScoreHistory(store), FixedTimeProvider(T0), zone)
 
     @Test fun loadsStatusAndNavigates() = runTest {
         val vm = makeVM()
@@ -94,6 +119,30 @@ class StatusViewModelTest {
         assertTrue(state.showsTrend)
         assertEquals(listOf(72, 64), state.history.map { it.score })
         assertEquals("Recent check-ins: 72, 64", state.trendAccessibilityText)
+    }
+
+    @Test fun oneScoreShowsItsTimeButNoTrend() = runTest {
+        store.recordScore("oa-1", 72, T0.minusSeconds(3600))
+        val vm = makeVM(zone = TOKYO)
+        vm.load()
+        assertEquals(1, vm.state.value.history.size)
+        assertFalse(vm.state.value.showsTrend)
+        assertEquals("Last check-in Today, 17:00", vm.state.value.lastCheckInText)
+    }
+
+    @Test fun failedReloadKeepsTheStatusUntilOneSucceeds() = runTest {
+        store.recordScore("oa-1", 72, T0)
+        val vm = makeVM()
+        vm.load()
+        store.failing = true
+        vm.load()
+        assertEquals(DisplayText.GENERIC_ERROR, vm.state.value.errorMessage)
+        assertEquals("Margaret Wilson", vm.state.value.title)
+        assertEquals(1, vm.state.value.history.size)
+
+        store.failing = false
+        vm.load()
+        assertNull(vm.state.value.errorMessage)
     }
 
     @Test fun missingPersonShowsError() = runTest {
@@ -132,5 +181,21 @@ class TimelineViewModelTest {
         val failing = TimelineViewModel("oa-3", GetTimeline(store), ZoneOffset.UTC)
         failing.load()
         assertEquals(DisplayText.GENERIC_ERROR, failing.state.value.errorMessage)
+        assertFalse(failing.state.value.isEmpty) // an error is not "No events yet"
+    }
+
+    @Test fun failedReloadKeepsTheEventsUntilOneSucceeds() = runTest {
+        val store = FakeStore()
+        store.append("oa-2", TimelineEventKind.Score(38), T0)
+        val vm = TimelineViewModel("oa-2", GetTimeline(store), TOKYO)
+        vm.load()
+        store.failing = true
+        vm.load()
+        assertEquals(DisplayText.GENERIC_ERROR, vm.state.value.errorMessage)
+        assertEquals(listOf("18:00"), vm.state.value.rows.map { it.time }) // the phone's time zone, on a 24-hour clock
+
+        store.failing = false
+        vm.load()
+        assertNull(vm.state.value.errorMessage)
     }
 }

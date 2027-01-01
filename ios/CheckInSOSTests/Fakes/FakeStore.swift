@@ -16,12 +16,22 @@ actor FakeStore: OlderAdultRepository, TimelineRepository {
     var events: [TimelineEvent] = []
     var history: [ScoreRecord] = []
     var failing = false
+    /// Saves waiting for `release()`. Only used after `hold()`.
+    private(set) var waitingSaves: [CheckedContinuation<Void, Never>] = []
+    private var holding = false
 
     init(adults: [OlderAdult] = [adult("oa-1", "Margaret Wilson", score: 76), adult("oa-2", "Arthur Patel", score: 38)]) {
         self.adults = adults
     }
 
     func setFailing(_ value: Bool) { failing = value }
+    /// Makes every save wait until `release()`, to test a screen while it is sending.
+    func hold() { holding = true }
+    func release() {
+        holding = false
+        waitingSaves.forEach { $0.resume() }
+        waitingSaves = []
+    }
     func kinds() -> [TimelineEventKind] { events.map(\.kind) }
 
     private func check() throws { if failing { throw TestFailure() } }
@@ -33,6 +43,7 @@ actor FakeStore: OlderAdultRepository, TimelineRepository {
         return a
     }
     func recordScore(olderAdultId: String, score: Int, at date: Date) async throws {
+        if holding { await withCheckedContinuation { waitingSaves.append($0) } }
         try check()
         guard let i = adults.firstIndex(where: { $0.id == olderAdultId }) else { throw DomainError.notFound(olderAdultId) }
         adults[i].latestScore = score
