@@ -1,10 +1,11 @@
 #!/bin/sh
 # PreToolUse hook (Bash): block `git commit` and `git push` on develop or main.
+# The branch checked is that of the folder each git command runs in: it follows `cd` and `git -C`.
 # Both branches are also protected on GitHub; work on feature/<name> or fix/<name> and open a PR.
 # Exit 2 blocks the tool call and shows stderr to Claude.
 
 exec python3 -c '
-import json, re, shlex, subprocess, sys
+import json, os, re, shlex, subprocess, sys
 
 PROTECTED = {"main", "develop"}
 
@@ -13,7 +14,7 @@ try:
 except ValueError:
     sys.exit(0)
 command = (data.get("tool_input") or {}).get("command") or ""
-cwd = data.get("cwd") or None
+cwd = os.path.realpath(data.get("cwd") or os.getcwd())
 
 def block(reason):
     sys.stderr.write(
@@ -35,26 +36,48 @@ def current_branch(directory):
     except Exception:
         return ""
 
+# Plain NAME=value assignments seen so far, so that `D=/repo; git -C $D push` resolves.
+variables = dict(os.environ)
+
+def resolve(path, base):
+    """The folder `path` names from `base`, or `base` if it cannot be worked out."""
+    path = re.sub(r"\$(?:\{(\w+)\}|(\w+))",
+                  lambda m: variables.get(m.group(1) or m.group(2), m.group(0)), path)
+    target = os.path.realpath(os.path.join(base, os.path.expanduser(path)))
+    return target if os.path.isdir(target) else base
+
 # Branch switched to earlier in this same command, keyed by directory.
 switched = {}
 
 def branch_in(directory):
     return switched.get(directory) or current_branch(directory)
 
+here = cwd  # follows `cd`
 for segment in re.split(r"&&|\|\||;|\||\n", command):
     try:
         words = shlex.split(segment)
     except ValueError:
         words = segment.split()
+    while words and words[0] in ("(", "{"):
+        words.pop(0)
+    if words:
+        words[0] = words[0].lstrip("(")
+    if words and words[0] == "export":
+        words.pop(0)
     while words and ("=" in words[0] and not words[0].startswith("-")):
-        words.pop(0)  # leading VAR=value assignments
+        name, value = words.pop(0).split("=", 1)  # leading VAR=value assignments
+        variables[name] = value
+    if words and words[0] == "cd":
+        targets = [w.rstrip(")") for w in words[1:] if not w.startswith("-")]
+        here = resolve(targets[0] if targets else "~", here)
+        continue
     if not words or words[0] != "git":
         continue
-    args, directory, i = words[1:], cwd, 0
+    args, directory, i = words[1:], here, 0
     while i < len(args) and args[i].startswith("-"):  # git global options
         if args[i] in ("-C", "-c", "--git-dir", "--work-tree") and i + 1 < len(args):
             if args[i] == "-C":
-                directory = args[i + 1]
+                directory = resolve(args[i + 1], directory)
             i += 2
         else:
             i += 1

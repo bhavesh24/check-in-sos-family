@@ -68,12 +68,12 @@ Until then, push is tested with simulated messages.
 
 ## Risks
 
-- **CI minutes.** In the original repo, one iOS run takes about 40 minutes of macOS time, which GitHub charges at a much higher rate in private repos. It runs on each pull request and again after merging. See question 1.
+- **CI time.** One iOS run takes about 40 minutes of macOS time, on each pull request and again after merging. It is free while the repo is public; if it becomes private, a month's allowance covers only a few runs.
 - **Phone sign-in on iOS** checks with Apple or a web page that the request comes from a real app. The emulator skips that, so it is only proven with a real project.
 - **Adding an email** may end the session. Test it in the emulator early in step 8, and change the Settings design if needed.
 - **UI test coverage** counts presentation code only, so the Firebase code is covered by its own tests and by hand. Any coverage exclusion is listed in the README.
 
-## Questions
+## Decisions
 
-1. **How should iOS UI tests run in CI?** Recommended: make this repo public, as the original is, so that standard runners are free. Otherwise, keep it private and run the iOS UI tests only on pull requests, not again after merging.
-2. **The app's name on the phone.** Recommended: "Check-in Family", so it can be told apart from the original.
+- **The app is called "Check-in Family"** on the phone, so it can be told apart from the original.
+- **The repo is public**, as the original is, so GitHub's standard runners are free and the iOS UI tests run on each pull request and again after merging.

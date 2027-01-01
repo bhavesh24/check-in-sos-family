@@ -6,6 +6,9 @@
 Anyone can check in, and anyone can follow a loved one. Family are told when a check-in scores below 70 or is missed.
 There are no neighbours, hospitals, acknowledgements, countdowns or escalation.
 
+**Name and app ID:** the app is called "Check-in Family" on the phone and in its own text. Its ID is `uk.checkinsos.family` on both
+platforms, so it installs next to the original Check-in SOS.
+
 **Who invites whom:** the person who checks in invites their family, never the other way round. Sam gives Priya a code, Priya
 enters it, and Priya then sees Sam's scores and is told if Sam may need help. Nobody can follow someone without a code from them.
 To follow each other, each gives the other a code.
@@ -91,7 +94,7 @@ People sign in with their mobile number and a texted code, so there is no passwo
 verified number that SMS alerts need. Someone who already has a profile skips Name and goes to Home.
 
 **Welcome**
-- Title "Check-in SOS". Text "Check in each day, and your family will know if you need them."
+- Title "Check-in Family". Text "Check in each day, and your family will know if you need them."
 - Country button `signIn.country`, e.g. "United Kingdom +44", starting with the phone's region. It opens a searchable list of every country: search field `signIn.countrySearch`, rows `signIn.country.<ISO code>`, e.g. `signIn.country.GB`.
 - Field "Mobile number" `signIn.phone`. People can type the number the way they normally write it, with or without a leading "0". Pasting a full number that starts with "+" also sets the country.
 - "Text me a code" `signIn.sendCode` is disabled while the field is empty, then goes to Code.
@@ -168,7 +171,7 @@ verified number that SMS alerts need. Someone who already has a profile skips Na
 - Title "Invite family". Text "Give this code to one family member. They enter it in their app to follow you."
 - The code in large letters `invite.code`, e.g. "7KQ2M-X9D4R", read out one character at a time.
 - "Works once, until 22 Jan, 09:00" `invite.expires`.
-- "Share code" `invite.share` opens the system share sheet with "Follow me on Check-in SOS with this code: 7KQ2M-X9D4R".
+- "Share code" `invite.share` opens the system share sheet with "Follow me on Check-in Family with this code: 7KQ2M-X9D4R".
 - "Make another code" `invite.another` replaces the one shown. Earlier codes still work.
 
 ### Loved ones
@@ -219,7 +222,7 @@ verified number that SMS alerts need. Someone who already has a profile skips Na
   - "Edith Clarke missed a check-in"
 - A row marks the alert as read and opens that person's Current status.
 - "Show earlier" `alerts.earlier` at the bottom loads the next 50. Empty: "No alerts yet" `alerts.empty`.
-- Tapping a push notification does the same as tapping its row: Home, then Current status on top. The push text comes from the backend: "Arthur Patel may need you. Open Check-in SOS."
+- Tapping a push notification does the same as tapping its row: Home, then Current status on top. The push text comes from the backend: "Arthur Patel may need you. Open Check-in Family."
 
 ### Settings
 - Title "Settings".

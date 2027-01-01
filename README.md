@@ -1,8 +1,16 @@
-# Check-in SOS
+# Check-in Family
 
-[![CI](https://github.com/bhavesh24/Check-in-SOS/actions/workflows/ci.yml/badge.svg?branch=develop)](https://github.com/bhavesh24/Check-in-SOS/actions/workflows/ci.yml?query=branch%3Adevelop)
+[![CI](https://github.com/bhavesh24/check-in-sos-family/actions/workflows/ci.yml/badge.svg?branch=develop)](https://github.com/bhavesh24/check-in-sos-family/actions/workflows/ci.yml?query=branch%3Adevelop)
 
-Two native apps built from one design: **iOS** (SwiftUI) and **Android** (Jetpack Compose). Check-in SOS
+> **Being rebuilt.** This started as a copy of [Check-in SOS](https://github.com/bhavesh24/Check-in-SOS)
+> and is becoming a family-only app. [`docs/screens.md`](docs/screens.md) describes the finished app and
+> [`intent.md`](intent.md) the steps to get there. Until those are done, **the rest of this README
+> describes what the apps do today**, which is still the original four-role version.
+>
+> It is called "Check-in Family" on the phone and its app ID is `uk.checkinsos.family`, so it installs
+> next to the original.
+
+Two native apps built from one design: **iOS** (SwiftUI) and **Android** (Jetpack Compose). The app
 lets an older adult do a daily wellbeing check-in. A low score, or a missed check-in, alerts their
 neighbour, who can escalate to emergency services. Family members follow a timeline, and hospitals
 record the care outcome.
@@ -11,8 +19,8 @@ This build covers **only the screens after sign-in**, for four roles: older adul
 neighbour and hospital. A role picker stands in for login. Everything runs on **mock data**: there is
 no backend, no authentication and no real notifications.
 
-Both apps show the same copy, mock data, test IDs and behaviour. The single source of truth is
-[`docs/screens.md`](docs/screens.md). Day-to-day working notes for contributors (and Claude) are in
+Both apps show the same copy, mock data, test IDs and behaviour. The single source of truth for the
+finished app is [`docs/screens.md`](docs/screens.md). Day-to-day working notes for contributors (and Claude) are in
 [`CLAUDE.md`](CLAUDE.md).
 
 ## What's in the apps

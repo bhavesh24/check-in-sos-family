@@ -14,7 +14,8 @@ android {
     compileSdk = 36
 
     defaultConfig {
-        applicationId = "uk.checkinsos.app"
+        // Differs from the namespace on purpose: the code keeps the original package names.
+        applicationId = "uk.checkinsos.family"
         minSdk = 26
         targetSdk = 36
         versionCode = 1
