@@ -8,7 +8,11 @@ final class StatusViewModel {
     private(set) var status: LovedOneStatus?
     /// True while there is nothing to show yet, and after "Try again". Other reloads are quiet.
     private(set) var isLoading = false
-    private(set) var errorMessage: String?
+    private(set) var errorMessage: String? {
+        didSet { if errorMessage != nil { errorCount += 1 } }
+    }
+    /// Goes up with every failure, so the same message twice still scrolls into view.
+    private(set) var errorCount = 0
 
     /// "Try again" reloads, so it isn't offered when saving or stopping failed.
     private(set) var canRetry = false
@@ -42,6 +46,9 @@ final class StatusViewModel {
         "\(trendTitle): " + history.map { String($0.score) }.joined(separator: ", ")
     }
 
+    /// How often the hours were saved, so a reload asked for before a save can't bring the old ones back.
+    private var hoursSaved = 0
+
     private let personId: String
     private let getStatus: GetLovedOneStatus
     private let saveMissedAfter: SetMissedAfter
@@ -70,7 +77,10 @@ final class StatusViewModel {
         canRetry = false
         defer { isLoading = false }
         do {
-            status = try await getStatus(personId: personId)
+            let savedBefore = hoursSaved
+            var latest = try await getStatus(personId: personId)
+            if hoursSaved != savedBefore, let missedAfterHours { latest.lovedOne.missedAfterHours = missedAfterHours }
+            status = latest
         } catch DomainError.notFound {
             onUnlinked()
         } catch {
@@ -85,6 +95,7 @@ final class StatusViewModel {
         await change {
             try await saveMissedAfter(personId: personId, hours: hours)
             status?.lovedOne.missedAfterHours = hours
+            hoursSaved += 1
         }
     }
 

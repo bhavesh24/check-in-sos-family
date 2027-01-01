@@ -45,7 +45,7 @@ class TimelineViewModel(
                 setState { it.copy(isLoading = false) }
                 send(Event.Unlinked)
             } catch (e: Exception) {
-                setState { it.copy(isLoading = false, errorMessage = DisplayText.error(e), canRetry = true) }
+                setState { it.copy(isLoading = false, errorMessage = DisplayText.error(e), errorCount = it.errorCount + 1, canRetry = true) }
             }
         }
     }
@@ -63,7 +63,7 @@ class TimelineViewModel(
                 setState { it.copy(isLoadingEarlier = false) }
                 send(Event.Unlinked)
             } catch (e: Exception) {
-                setState { it.copy(isLoadingEarlier = false, errorMessage = DisplayText.error(e)) }
+                setState { it.copy(isLoadingEarlier = false, errorMessage = DisplayText.error(e), errorCount = it.errorCount + 1) }
             }
         }
     }

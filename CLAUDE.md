@@ -31,7 +31,7 @@ Rules:
   - `TimeProvider`: an injectable clock. On iOS it isn't called `Clock`, which would clash with Swift's protocol.
 - **Errors:** `DomainError` (Swift) and `DomainException` (Kotlin), each with `notFound`, `offline`/`Offline` and three for codes. `DisplayText.error` turns them into copy; `DisplayText.codeError` does it for the code field.
   - Current status and Timeline report `notFound` as "unlinked", and the router goes back to Loved ones.
-- **Loading:** `isLoading` is true only while there is nothing to show yet, or after "Try again"; other reloads are quiet. `FlowScreen` draws `loading`, `error.message` and, when given `onRetry`, `error.retry`. Pass `onRetry` only when loading failed: after a failed action, its own button is the way to try again. An error scrolls into view.
+- **Loading:** `isLoading` is true only while there is nothing to show yet, or after "Try again"; other reloads are quiet. `FlowScreen` draws `loading`, `error.message` and, when given `onRetry`, `error.retry`. Pass `onRetry` only when loading failed: after a failed action, its own button is the way to try again. Every failure scrolls its error into view: ViewModels count failures in `errorCount` (so the same message twice still scrolls) and pass it to `FlowScreen`; errors drawn in a screen's own content also need `scrolledToOnError`.
 - **Data:** `MockDataSource` is an in-memory store (a Swift `actor`; a Kotlin class) that stands in for the server, seeded from `MockFixtures`.
   - `ScoreCalculator` lives here: a **placeholder** formula (Good+Pleasant = 76, Ill+Anxious = 38).
   - `MockFixtures.fixedNow` / `FIXED_NOW` = 2026-01-15T09:00:00Z.
@@ -44,12 +44,13 @@ Rules:
   - On Android, ViewModels are `androidx.lifecycle.ViewModel` subclasses exposing `StateFlow<UiState>`, collected with `collectAsStateWithLifecycle()`.
   - Views only render state and forward intents.
   - ViewModels never touch navigation. They report outcomes through closures (`onSubmitted`, `onSelect`, …), and the router maps those onto the path.
-    - iOS: `AppRouter` (`[Route]` path) + `RootView` in `App/AppRouter.swift`; `AppContainer.make…` factories build every ViewModel.
+    - iOS: `AppRouter` (`[Route]` path) + `RootView` in `App/AppRouter.swift`; `AppContainer.make…` factories build every ViewModel. Answers can arrive after the user has left, so `replace(_:with:)` and `popToLovedOnes(from:)` name the screen they came from and do nothing if it is closed.
   - Shared presentation types live in `Features/Shared` (`FlowSteps`, `DisplayText`, `ScoreBand`).
   - iOS: `#Preview`s go only in `CheckInSOS/Previews/` (excluded from coverage). Back is a custom toolbar button (`withBackButton()`, ID `nav.back`), and the edge-swipe gesture is kept.
   - Android:
     - Navigation Compose with type-safe `@Serializable` routes (`navigation/Routes.kt`).
     - `AppNavHost` maps events to the back stack. ViewModels extend `FlowViewModel<UiState, Event>` (a `StateFlow` plus a one-off event `Channel`), are built with `viewModel { container.makeX() }` and never hold navigation lambdas.
+    - Screens load with `LoadOnAppear`, which skips rotation: reloading then would clear error messages.
     - Each screen is `XScreen(viewModel, nav callbacks)`, which collects state and events, plus a stateless `XContent(state, intents)` that the Robolectric screen tests render directly.
     - `@Preview`s go only in `uk.checkinsos.app.previews` (excluded). The top-app-bar title has the Android-only tag `screen.title`.
 - **DI:** a manual composition root (`AppContainer`) wires everything through constructor injection; there's no DI framework.
@@ -63,7 +64,7 @@ Rules:
   - iOS XCUITest gotchas, all handled in `CheckInSOSUITests/Robots/Robot.swift`:
     - Choices hidden under the pinned action bar must be scrolled clear first (`tapAboveBar`).
     - The audit fails contrast for content scrolled under the glass navigation bar, so `audit()` scrolls to the top first.
-    - Landscape (`LandscapeTests`): the short height cuts choices in half under the opaque pinned bar, and the audit flags that as contrast; `audit(ignoringCutByBar: true)` ignores only elements crossing the top edge of `actionBar` (the bar container), so the bar's own buttons are still audited. Current status with a trend chart needs it in portrait too.
+    - Landscape (`LandscapeTests`): the short height cuts choices in half under the opaque pinned bar, and the audit flags that as contrast; `audit(ignoringCutByBar: true)` ignores only elements crossing the top edge of `actionBar` (the bar container), so the bar's own buttons are still audited. Where an element would otherwise never be audited whole, use `auditTopAndEnd()`.
     - Text in rows must wrap (`fixedSize(horizontal: false, vertical: true)`, vertical-axis `TextField`), or the audit reports "Text clipped".
 
 ## Commands

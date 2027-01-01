@@ -61,10 +61,34 @@ class Robot {
         XCTAssertEqual(waitFor(id, file: file, line: line).label, expected, file: file, line: line)
     }
 
-    /// Whether any of `id` is inside the window (elements scrolled away still exist).
+    /// Whether any of `id` is inside the window and below the navigation bar (elements scrolled away still exist).
     func assertOnScreen(_ id: String, _ expected: Bool = true, file: StaticString = #filePath, line: UInt = #line) {
-        let shown = app.windows.firstMatch.frame.intersects(waitFor(id, file: file, line: line).frame)
+        let frame = waitFor(id, file: file, line: line).frame
+        let shown = app.windows.firstMatch.frame.intersects(frame) && frame.maxY > app.navigationBars.firstMatch.frame.maxY
         XCTAssertEqual(shown, expected, "'\(id)' on screen", file: file, line: line)
+    }
+
+    /// Where `id` is once scrolling has stopped, including any bounce.
+    func settledFrame(_ id: String) -> CGRect {
+        let target = element(id)
+        var last = target.frame
+        for _ in 0..<20 {
+            Thread.sleep(forTimeInterval: 0.2)
+            let now = target.frame
+            if now == last { break }
+            last = now
+        }
+        return last
+    }
+
+    /// Waits until all of `id` is between the navigation bar and the pinned action bar.
+    func assertScrolledIntoView(_ id: String, file: StaticString = #filePath, line: UInt = #line) {
+        let target = waitFor(id, file: file, line: line), top = app.navigationBars.firstMatch, bar = element("actionBar")
+        let inView = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in
+            target.frame.minY >= top.frame.maxY && target.frame.maxY <= bar.frame.minY
+        }, object: nil)
+        XCTAssertEqual(XCTWaiter.wait(for: [inView], timeout: 3), .completed,
+                       "'\(id)' at \(target.frame) isn't between \(top.frame) and \(bar.frame)", file: file, line: line)
     }
 
     func assertMissing(_ id: String, file: StaticString = #filePath, line: UInt = #line) {
@@ -119,6 +143,24 @@ class Robot {
             }
         } catch {
             XCTFail("Accessibility audit failed: \(error)", file: file, line: line)
+        }
+    }
+
+    /// For content longer than the screen: audits it from the top, then scrolled to the end. An element cut in half by
+    /// the pinned bar at the top is whole at the end, and the other way round for the navigation bar, so each element
+    /// is audited in full once.
+    func auditTopAndEnd(file: StaticString = #filePath, line: UInt = #line) {
+        audit(ignoringCutByBar: true, file: file, line: line)
+        app.scrollViews.firstMatch.swipeUp(velocity: .fast)
+        app.scrollViews.firstMatch.swipeUp(velocity: .fast)
+        let edge = app.navigationBars.firstMatch.frame.maxY
+        do {
+            try app.performAccessibilityAudit { issue in
+                guard issue.auditType == .contrast, let issueElement = issue.element else { return false }
+                return issueElement.frame.minY < edge
+            }
+        } catch {
+            XCTFail("Accessibility audit failed at the end: \(error)", file: file, line: line)
         }
     }
 

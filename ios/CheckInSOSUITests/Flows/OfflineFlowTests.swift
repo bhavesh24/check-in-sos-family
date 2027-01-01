@@ -26,9 +26,11 @@ final class OfflineFlowTests: UITestCase {
         robot.retryAfterOffline()
         robot.tap("status.missedAfter") // without the robot's scrolling
         robot.tap("status.missedAfter.6")
-        let error = robot.waitFor("error.message"), bar = robot.element("actionBar")
-        let aboveBar = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in error.frame.maxY <= bar.frame.minY }, object: nil)
-        XCTAssertEqual(XCTWaiter.wait(for: [aboveBar], timeout: 3), .completed, "The error is hidden below the bar")
+        robot.assertScrolledIntoView("error.message")
+
+        app.scrollViews.firstMatch.swipeDown(velocity: .fast)
+        robot.stopFollowing("Margaret Wilson") // the same message again
+        robot.assertScrolledIntoView("error.message")
     }
 
     func testAddingHoursAndStoppingCanBeSentAgain() {

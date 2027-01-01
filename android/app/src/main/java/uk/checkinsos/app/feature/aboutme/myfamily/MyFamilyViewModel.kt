@@ -25,7 +25,7 @@ class MyFamilyViewModel(
                 val rows = getFamily().map { FamilyMemberRow(it.id, it.name, "Since ${DisplayText.day(it.since, zone)}") }
                 setState { it.copy(family = rows, isLoaded = true, isLoading = false) }
             } catch (e: Exception) {
-                setState { it.copy(isLoading = false, errorMessage = DisplayText.error(e), canRetry = true) }
+                setState { it.copy(isLoading = false, errorMessage = DisplayText.error(e), errorCount = it.errorCount + 1, canRetry = true) }
             }
         }
     }
@@ -45,7 +45,7 @@ class MyFamilyViewModel(
                 removeFamilyMember(id)
                 setState { state -> state.copy(family = state.family.filterNot { it.id == id }, isRemoving = false) }
             } catch (e: Exception) {
-                setState { it.copy(isRemoving = false, errorMessage = DisplayText.error(e)) }
+                setState { it.copy(isRemoving = false, errorMessage = DisplayText.error(e), errorCount = it.errorCount + 1) }
             }
         }
     }

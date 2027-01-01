@@ -5,7 +5,6 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
@@ -18,11 +17,12 @@ import uk.checkinsos.app.designsystem.GroupedList
 import uk.checkinsos.app.designsystem.MessageText
 import uk.checkinsos.app.designsystem.PrimaryButton
 import uk.checkinsos.app.feature.shared.EventEffect
+import uk.checkinsos.app.feature.shared.LoadOnAppear
 
 @Composable
 fun MyFamilyScreen(viewModel: MyFamilyViewModel, onBack: () -> Unit, onInvite: () -> Unit) {
     val state by viewModel.state.collectAsStateWithLifecycle()
-    LaunchedEffect(Unit) { viewModel.load() }
+    LoadOnAppear(viewModel::load)
     EventEffect(viewModel.events) { onInvite() }
     MyFamilyContent(
         state,
@@ -50,6 +50,7 @@ fun MyFamilyContent(
         onBack = onBack,
         isLoading = state.isLoading,
         errorMessage = state.errorMessage,
+        errorCount = state.errorCount,
         onRetry = onRetry.takeIf { state.canRetry },
         actions = { PrimaryButton("Invite family", "family.invite", onClick = onInvite, enabled = !state.isRemoving) },
     ) {

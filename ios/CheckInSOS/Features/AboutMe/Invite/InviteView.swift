@@ -6,7 +6,7 @@ struct InviteView: View {
     @ScaledMetric(relativeTo: .largeTitle) private var codeSize: CGFloat = 36
 
     var body: some View {
-        FlowScreen(isLoading: viewModel.isLoading, errorMessage: viewModel.errorMessage,
+        FlowScreen(isLoading: viewModel.isLoading, errorMessage: viewModel.errorMessage, errorCount: viewModel.errorCount,
                    onRetry: viewModel.canRetry ? { await viewModel.load() } : nil) {
             BodyText("Give this code to one family member. They enter it in their app to follow you.")
             if let code = viewModel.code {

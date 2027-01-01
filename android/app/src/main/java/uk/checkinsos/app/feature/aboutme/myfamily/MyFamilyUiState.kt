@@ -15,6 +15,8 @@ data class MyFamilyUiState(
     val canRetry: Boolean = false,
     /** Set while asking "Remove …?". */
     val memberToRemove: FamilyMemberRow? = null,
+    /** Goes up with every failure, so the same message twice still scrolls into view. */
+    val errorCount: Int = 0,
 ) {
     val isEmpty: Boolean get() = isLoaded && family.isEmpty()
     val emptyText: String get() = "You haven't added any family yet."

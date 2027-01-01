@@ -119,15 +119,15 @@ Every interactive element has the test ID listed in `docs/screens.md`. UI tests 
 | Screen tests from a fixed UI state | (covered by the UI tests) | Robolectric `ScreenContentTest` |
 | End-to-end flows per role, back navigation, step progress | XCUITest (`CheckInSOSUITests`) | `sharedTest` flows on Robolectric **and** the emulator |
 | Accessibility | `performAccessibilityAudit()` on every role's main screens | Accessibility Test Framework checks on every emulator action |
-| Largest text size | `LargestTextTests` | (not tested) |
+| Largest text size | `LargestTextTests` | Robolectric `LargestTextTest`, with real fonts (JVM only) |
 | Landscape (portrait + landscape left/right supported) | `LandscapeTests`: flows and audits in landscape, rotation keeps state | Robolectric `LandscapeFlowTest` + `RotationTest` (JVM only) |
 
 Two **80% line-coverage gates** run on each platform. Neither threshold may be lowered silently.
 
 | Gate | iOS | Android | Current |
 |---|---|---|---|
-| Overall (all tests, all layers) | merged `All.xcresult` + `scripts/check_ios_coverage.py` | Kover `koverVerify` (merged `all` variant: `:domain`, `:data`, `:app` debug) | iOS 98.5% (app target only, see below), Android 96.7% |
-| UI tests only, presentation layer | `UITests.xcresult` + `--scope presentation` | JaCoCo `uiCoverageVerify` (emulator) | iOS 98.8%, Android 97.4% |
+| Overall (all tests, all layers) | merged `All.xcresult` + `scripts/check_ios_coverage.py` | Kover `koverVerify` (merged `all` variant: `:domain`, `:data`, `:app` debug) | iOS 98.9% (app target only, see below), Android 97.2% |
+| UI tests only, presentation layer | `UITests.xcresult` + `--scope presentation` | JaCoCo `uiCoverageVerify` (emulator) | iOS 99.3%, Android 97.4% |
 
 The merged iOS bundle does not report the `CheckInCore` package, so the iOS overall gate measures the app
 target only. Domain and Data are at 100% when measured with `swift test --enable-code-coverage`.

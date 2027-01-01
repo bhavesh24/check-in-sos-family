@@ -66,7 +66,7 @@ public actor MockDataSource {
     }
 
     func timeline(personId: String, before: String?) throws -> TimelinePage {
-        try connect()
+        try connect(for: before == nil ? "timeline" : "earlier timeline")
         guard let events = events[personId] else { throw DomainError.notFound(personId) }
         let end = events.firstIndex { $0.id == before } ?? events.count
         let start = max(0, end - timelinePageSize)

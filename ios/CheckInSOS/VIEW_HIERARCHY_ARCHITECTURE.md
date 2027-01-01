@@ -39,7 +39,7 @@ CheckInSOSApp
 ### Navigation model
 
 - ViewModels **never** see the router. They report outcomes through closures (`onSubmitted`, `onSelect`,
-  `onDone`, …), and `RootView.screen(_:)` maps each one onto `push`, `replaceTop` (Score takes the place of Check-in, so Back goes Home),
+  `onDone`, …), and `RootView.screen(_:)` maps each one onto `push`, `replace` (Score takes the place of Check-in, so Back goes Home),
   `popToLovedOnes` or `popToRoot`.
 - `Route.flow` says which `AppFlow` a screen belongs to, and so which colours it uses.
 
@@ -132,7 +132,7 @@ Home ─► LovedOnes ─┬─────────────────�
 
 | Purpose | Components |
 |---|---|
-| Layout | [`FlowScreen`, `BodyText`, `MessageText`](DesignSystem/FlowScreen.swift) · [`GroupedList`](DesignSystem/GroupedList.swift) · [`TimelineRow`, `AdaptiveStack`](DesignSystem/TimelineRow.swift) |
+| Layout | [`FlowScreen`, `BodyText`, `MessageText`](DesignSystem/FlowScreen.swift) · [`GroupedList`](DesignSystem/GroupedList.swift) · [`TimelineRow`, `AdaptiveStack`](DesignSystem/TimelineRow.swift) · [`StaysInPlace`](DesignSystem/StaysInPlace.swift) |
 | Controls | [`RoleCard`](DesignSystem/RoleCard.swift) · [`ChoiceTile`, `ChoiceGrid`](DesignSystem/ChoiceTile.swift) · [`.primary` / `.secondary` button styles](DesignSystem/Buttons.swift) · [`withBackButton()`](DesignSystem/BackNavigation.swift) |
 | Data display | [`ScoreRing`](DesignSystem/ScoreRing.swift) · [`ScoreNumeral`](DesignSystem/ScoreNumeral.swift) · [`ScorePill`](DesignSystem/ScorePill.swift) · [`ScoreTrendChart`](DesignSystem/ScoreTrendChart.swift) · [`PersonRow`](DesignSystem/PersonRow.swift) · [`FamilyMemberRow`](DesignSystem/FamilyMemberRow.swift) · [`InitialsAvatar`](DesignSystem/InitialsAvatar.swift) |
 | Status | [`StepProgress`](DesignSystem/StepProgress.swift) · [`ErrorBanner`](DesignSystem/ErrorBanner.swift) |

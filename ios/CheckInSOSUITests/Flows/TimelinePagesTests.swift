@@ -29,9 +29,36 @@ final class TimelinePagesTests: UITestCase {
         XCUIDevice.shared.orientation = .landscapeLeft
         let robot = home.openLovedOnes().openStatus("p-2", name: "Arthur Patel").openTimeline()
         robot.assertOnScreen("timeline.event.4")
-        robot.scrollDownTo("timeline.earlier").tap() // opening at the newest leaves it under the navigation bar
+        let button = robot.scrollDownTo("timeline.earlier") // opening at the newest leaves it under the navigation bar
+        // Not the oldest: the first row draws no line above its badge, so its frame is smaller.
+        let second = robot.settledFrame("timeline.event.1").minY
+        button.tap()
         robot.waitFor("timeline.event.9")
-        robot.assertOnScreen("timeline.event.5") // the oldest one before
+        XCTAssertEqual(robot.settledFrame("timeline.event.6").minY, second, accuracy: 1) // the same event
         robot.assertOnScreen("timeline.event.0", false)
+    }
+}
+
+/// As above, with each kind of request failing once.
+final class TimelinePagesOfflineTests: UITestCase {
+    override var extraArguments: [String] { ["-small-pages", "-offline-first-try"] }
+
+    func testAnEarlierErrorShowsUnderItsButton() {
+        let robot = home.openLovedOnes()
+        robot.retryAfterOffline()
+        robot.tap("lovedOnes.row.p-2")
+        robot.retryAfterOffline()
+        robot.openTimeline().retryAfterOffline()
+
+        robot.tap("timeline.earlier")
+        robot.assertLabel("error.message", "Can't connect. Check your internet and try again.")
+        robot.assertMissing("error.retry") // "Show earlier" is the way to try again
+        let message = robot.element("error.message").frame
+        XCTAssertGreaterThanOrEqual(message.minY, robot.element("timeline.earlier").frame.maxY)
+        XCTAssertLessThanOrEqual(message.maxY, robot.element("timeline.event.0").frame.minY)
+
+        robot.tap("timeline.earlier")
+        robot.waitFor("timeline.event.9")
+        robot.assertMissing("error.message")
     }
 }

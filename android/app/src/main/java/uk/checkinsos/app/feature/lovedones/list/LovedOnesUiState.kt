@@ -13,6 +13,8 @@ data class LovedOnesUiState(
     val errorMessage: String? = null,
     /** "Last check-in …" text by person id, worked out against the clock when the list loaded. */
     val checkInTexts: Map<String, String> = emptyMap(),
+    /** Goes up with every failure, so the same message twice still scrolls into view. */
+    val errorCount: Int = 0,
 ) {
     val isEmpty: Boolean get() = isLoaded && lovedOnes.isEmpty()
     val emptyText: String get() = "You aren't following anyone yet. Ask your loved one for a code."

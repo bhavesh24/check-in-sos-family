@@ -24,7 +24,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -47,6 +46,7 @@ import uk.checkinsos.app.designsystem.ScoreRing
 import uk.checkinsos.app.designsystem.ScoreTrendChart
 import uk.checkinsos.app.designsystem.SecondaryButton
 import uk.checkinsos.app.feature.shared.EventEffect
+import uk.checkinsos.app.feature.shared.LoadOnAppear
 
 @Composable
 fun StatusScreen(
@@ -56,7 +56,7 @@ fun StatusScreen(
     onUnlinked: () -> Unit,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
-    LaunchedEffect(Unit) { viewModel.load() }
+    LoadOnAppear(viewModel::load)
     EventEffect(viewModel.events) {
         when (it) {
             is StatusViewModel.Event.OpenTimeline -> onTimeline(it.personId)
@@ -92,6 +92,7 @@ fun StatusContent(
         onBack = onBack,
         isLoading = state.isLoading,
         errorMessage = state.errorMessage,
+        errorCount = state.errorCount,
         onRetry = onRetry.takeIf { state.canRetry },
         actions = { SecondaryButton("Timeline", "status.timeline", onClick = onTimeline, enabled = !state.isBusy) },
     ) {

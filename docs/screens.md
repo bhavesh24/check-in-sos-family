@@ -40,8 +40,8 @@ Scores, alerts and missed check-ins are decided by the backend; its rules are in
 - Score pill: the number on a tint of its band colour, or "No score". Accessibility text "Score 76" / "No score yet".
 - Haptics: primary and secondary buttons give a light tap on press (iOS `sensoryFeedback`, Android `performHapticFeedback`); answer tiles give a selection tick.
 - "When" text (`DisplayText.checkIn`): "Today, 08:00", "Yesterday, 08:00", otherwise "13 Jan, 08:00", relative to the injected clock. Times use the device time zone, and UTC in UI-test mode.
-- **Loading:** a screen waiting for the server shows a progress indicator `loading` (accessibility label "Loading") while it has nothing to show yet, and after "Try again". Coming back to a screen reloads it quietly. Buttons are disabled while their action runs, so nothing is sent twice.
-- **Errors** appear in `error.message` on the current screen, which scrolls to show them, and what the user entered is kept:
+- **Loading:** a screen waiting for the server shows a progress indicator `loading` (accessibility label "Loading") while it has nothing to show yet, and after "Try again". Coming back to a screen reloads it quietly, which never undoes something saved in the meantime. Rotating the phone doesn't reload. Buttons are disabled while their action runs, so nothing is sent twice. Leaving a screen while its action runs never moves the screen I went to.
+- **Errors** appear in `error.message` on the current screen, which scrolls to show them every time something fails, and what the user entered is kept:
 
   | Cause | Copy |
   |---|---|
@@ -52,7 +52,7 @@ Scores, alerts and missed check-ins are decided by the backend; its rules are in
 
 - A list or status that failed to load also has a "Try again" button `error.retry`.
 - If a reload fails, what was already showing stays and the error is added. Messages such as "No events yet" appear only after a successful load.
-- UI-test launch: iOS launch argument `-ui-testing`; Android test `AppContainer`. Both use fresh mock data and the fixed clock below, and start signed in. Adding `-signed-out` (iOS) or the signed-out container (Android) starts at Welcome. Adding `-offline-first-try` (iOS) or `offlineFirstTry` (Android) makes each kind of request fail once with "Can't connect", then work. Adding `-small-pages` (iOS) or `smallPages` (Android) gives timelines 5 events at a time instead of 50, to test "Show earlier".
+- UI-test launch: iOS launch argument `-ui-testing`; Android test `AppContainer`. Both use fresh mock data and the fixed clock below, and start signed in. Adding `-signed-out` (iOS) or the signed-out container (Android) starts at Welcome. Adding `-offline-first-try` (iOS) or `offlineFirstTry` (Android) makes each kind of request fail once with "Can't connect", then work ("Show earlier" counts as its own kind). Adding `-small-pages` (iOS) or `smallPages` (Android) gives timelines 5 events at a time instead of 50, to test "Show earlier".
 
 ## Design tokens
 | Token | Light | Dark | Notes |
@@ -187,7 +187,7 @@ verified number that SMS alerts need. Someone who already has a profile skips Na
 **Add a loved one**
 - Title "Add a loved one". Text "Ask them to open My family and tap Invite family."
 - Field "Code" `redeem.code`. "Add" `redeem.submit` is disabled while it is empty, then goes to that person's Current status, with Back going to Loved ones.
-- Errors `redeem.error`:
+- Errors `redeem.error`, under the field and scrolled into view. Add and the keyboard's Done key do the same, and both close the keyboard so the error can be seen:
 
   | Cause | Copy |
   |---|---|
@@ -218,7 +218,7 @@ verified number that SMS alerts need. Someone who already has a profile skips Na
   | Missed check-in alert | "You were alerted: missed check-in" | `statusCritical` |
 
 - Test ID `timeline.event.<index>`, counted from the oldest event shown.
-- "Show earlier" `timeline.earlier` at the top loads the previous 50, and is hidden when there are none. What was on screen stays in place. If it fails, the error is shown under the button, which stays. Loading the screen again (such as after rotating on Android) keeps the earlier events.
+- "Show earlier" `timeline.earlier` at the top loads the previous 50, and is hidden when there are none. What was on screen stays in place. If it fails, the error is shown under the button, which stays. Loading the screen again keeps the earlier events, unless so many are new that they no longer join up.
 - Empty: "No events yet" `timeline.empty`.
 
 ### Alerts

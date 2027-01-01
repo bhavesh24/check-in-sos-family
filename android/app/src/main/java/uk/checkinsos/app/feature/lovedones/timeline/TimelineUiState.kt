@@ -24,6 +24,8 @@ data class TimelineUiState(
     val canRetry: Boolean = false,
     val canShowEarlier: Boolean = false,
     val isLoadingEarlier: Boolean = false,
+    /** Goes up with every failure, so the same message twice still scrolls into view. */
+    val errorCount: Int = 0,
 ) {
     val emptyText: String get() = "No events yet"
     val isEmpty: Boolean get() = isLoaded && rows.isEmpty()

@@ -4,7 +4,7 @@ struct LovedOnesView: View {
     @State var viewModel: LovedOnesViewModel
 
     var body: some View {
-        FlowScreen(isLoading: viewModel.isLoading, errorMessage: viewModel.errorMessage, onRetry: viewModel.load) {
+        FlowScreen(isLoading: viewModel.isLoading, errorMessage: viewModel.errorMessage, errorCount: viewModel.errorCount, onRetry: viewModel.load) {
             if viewModel.isEmpty {
                 MessageText(viewModel.emptyText, testID: "lovedOnes.empty")
             }

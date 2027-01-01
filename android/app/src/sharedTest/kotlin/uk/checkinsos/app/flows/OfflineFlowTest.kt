@@ -2,6 +2,7 @@ package uk.checkinsos.app.flows
 
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.performScrollTo
 import org.junit.Test
 import uk.checkinsos.app.AppContainer
 
@@ -30,6 +31,10 @@ class OfflineFlowTest : FlowTest() {
         robot.tap("lovedOnes.row.p-1")
         robot.retryAfterOffline()
         robot.chooseMissedAfter(6)
+        robot.waitFor("error.message").assertIsDisplayed()
+
+        robot.node("status.score").performScrollTo()
+        robot.stopFollowing("Margaret Wilson") // the same message again
         robot.waitFor("error.message").assertIsDisplayed()
     }
 

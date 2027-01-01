@@ -2,9 +2,10 @@ import SwiftUI
 
 struct AddLovedOneView: View {
     @State var viewModel: AddLovedOneViewModel
+    @FocusState private var isTyping: Bool
 
     var body: some View {
-        FlowScreen(errorMessage: viewModel.errorMessage) {
+        FlowScreen(errorMessage: viewModel.errorMessage, errorCount: viewModel.errorCount) {
             BodyText("Ask them to open My family and tap Invite family.")
             VStack(alignment: .leading, spacing: 8) {
                 Text("Code")
@@ -16,6 +17,7 @@ struct AddLovedOneView: View {
                     .foregroundStyle(Theme.text)
                     .textInputAutocapitalization(.characters)
                     .autocorrectionDisabled()
+                    .focused($isTyping)
                     .submitLabel(.done)
                     .onSubmit(submit)
                     .padding(.horizontal, Theme.spacing)
@@ -25,7 +27,7 @@ struct AddLovedOneView: View {
                     .accessibilityLabel("Code")
                     .accessibilityIdentifier("redeem.code")
                 if let error = viewModel.codeError {
-                    ErrorBanner(message: error, testID: "redeem.error")
+                    ErrorBanner(message: error, testID: "redeem.error").scrolledToOnError()
                 }
             }
         } actions: {
@@ -38,5 +40,8 @@ struct AddLovedOneView: View {
         .withBackButton()
     }
 
-    private func submit() { Task { await viewModel.submit() } }
+    private func submit() {
+        isTyping = false // the keyboard could cover the error
+        Task { await viewModel.submit() }
+    }
 }

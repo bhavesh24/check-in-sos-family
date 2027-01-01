@@ -10,6 +10,8 @@ data class CheckInUiState(
     val mood: Mood? = null,
     val isSubmitting: Boolean = false,
     val errorMessage: String? = null,
+    /** Goes up with every failure, so the same message twice still scrolls into view. */
+    val errorCount: Int = 0,
 ) {
     val step: Int get() = 1
     val totalSteps: Int get() = FlowSteps.CHECK_IN

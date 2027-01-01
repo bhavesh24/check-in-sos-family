@@ -20,7 +20,11 @@ final class TimelineViewModel {
     private(set) var isLoaded = false
     /// True while there is nothing to show yet, and after "Try again". Other reloads are quiet.
     private(set) var isLoading = false
-    private(set) var errorMessage: String?
+    private(set) var errorMessage: String? {
+        didSet { if errorMessage != nil { errorCount += 1 } }
+    }
+    /// Goes up with every failure, so the same message twice still scrolls into view.
+    private(set) var errorCount = 0
 
     /// "Try again" reloads, so it isn't offered when "Show earlier" failed.
     private(set) var canRetry = false

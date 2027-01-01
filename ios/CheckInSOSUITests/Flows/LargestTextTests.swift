@@ -6,6 +6,11 @@ final class LargestTextTests: UITestCase {
         ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]
     }
 
+    func testACodeErrorScrollsIntoView() {
+        home.openLovedOnes().add(code: "WRONG")
+        Robot(app).assertScrolledIntoView("redeem.error")
+    }
+
     func testTimelineRowsFitTheScreen() {
         let robot = home.openLovedOnes().openStatus("p-1", name: "Margaret Wilson").openTimeline()
         let yesterday = robot.waitFor("timeline.event.6"), screen = app.windows.firstMatch.frame

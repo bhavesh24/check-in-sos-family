@@ -18,6 +18,8 @@ data class StatusUiState(
     val isBusy: Boolean = false,
     /** Shows the "Stop following …?" question. */
     val isConfirmingStop: Boolean = false,
+    /** Goes up with every failure, so the same message twice still scrolls into view. */
+    val errorCount: Int = 0,
 ) {
     val title: String get() = status?.lovedOne?.name.orEmpty()
     val scoreCaption: String get() = "Latest score"

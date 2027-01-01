@@ -1,9 +1,12 @@
 package uk.checkinsos.app.feature.shared
 
+import androidx.activity.compose.LocalActivity
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.Saver
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.lifecycle.ViewModel
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
@@ -100,4 +103,15 @@ abstract class FlowViewModel<S, E>(initial: S) : ViewModel() {
 fun <E> EventEffect(events: Flow<E>, onEvent: (E) -> Unit) {
     val handler by rememberUpdatedState(onEvent)
     LaunchedEffect(events) { events.collect { handler(it) } }
+}
+
+/**
+ * Calls [load] whenever the screen appears: when it opens, and on coming back to it. Rotating recreates the activity,
+ * but the ViewModel and what it shows are still there, so that doesn't load again (and can't clear an error message).
+ */
+@Composable
+fun LoadOnAppear(load: () -> Unit) {
+    val activity = LocalActivity.current
+    val isRotating = rememberSaveable(saver = Saver(save = { activity?.isChangingConfigurations == true }, restore = { it })) { false }
+    LaunchedEffect(Unit) { if (!isRotating) load() }
 }

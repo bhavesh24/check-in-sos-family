@@ -11,6 +11,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
@@ -21,6 +22,7 @@ import uk.checkinsos.app.designsystem.BodyText
 import uk.checkinsos.app.designsystem.ErrorBanner
 import uk.checkinsos.app.designsystem.FlowScreen
 import uk.checkinsos.app.designsystem.PrimaryButton
+import uk.checkinsos.app.designsystem.scrolledToOnError
 import uk.checkinsos.app.feature.shared.EventEffect
 
 @Composable
@@ -33,11 +35,17 @@ fun AddLovedOneScreen(viewModel: AddLovedOneViewModel, onBack: () -> Unit, onFol
 @Composable
 fun AddLovedOneContent(state: AddLovedOneUiState, onBack: () -> Unit, onCode: (String) -> Unit, onSubmit: () -> Unit) {
     val colors = AppTheme.colors
+    val keyboard = LocalSoftwareKeyboardController.current
+    val submit = {
+        keyboard?.hide() // it could cover the error
+        onSubmit()
+    }
     FlowScreen(
         title = "Add a loved one",
         onBack = onBack,
         errorMessage = state.errorMessage,
-        actions = { PrimaryButton("Add", "redeem.submit", onClick = onSubmit, enabled = state.canSubmit) },
+        errorCount = state.errorCount,
+        actions = { PrimaryButton("Add", "redeem.submit", onClick = submit, enabled = state.canSubmit) },
     ) {
         BodyText("Ask them to open My family and tap Invite family.")
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -50,7 +58,7 @@ fun AddLovedOneContent(state: AddLovedOneUiState, onBack: () -> Unit, onCode: (S
                 keyboardOptions = KeyboardOptions(
                     capitalization = KeyboardCapitalization.Characters, autoCorrectEnabled = false, imeAction = ImeAction.Done,
                 ),
-                keyboardActions = KeyboardActions(onDone = { onSubmit() }),
+                keyboardActions = KeyboardActions(onDone = { submit() }),
                 colors = OutlinedTextFieldDefaults.colors(
                     focusedTextColor = colors.text, unfocusedTextColor = colors.text, errorTextColor = colors.text,
                     focusedBorderColor = colors.primary, unfocusedBorderColor = colors.secondaryText, errorBorderColor = colors.statusCritical,
@@ -59,7 +67,7 @@ fun AddLovedOneContent(state: AddLovedOneUiState, onBack: () -> Unit, onCode: (S
                 ),
                 modifier = Modifier.fillMaxWidth().testTag("redeem.code"),
             )
-            state.codeError?.let { ErrorBanner(it, testTag = "redeem.error") }
+            state.codeError?.let { ErrorBanner(it, Modifier.scrolledToOnError(state.errorCount), testTag = "redeem.error") }
         }
     }
 }

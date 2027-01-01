@@ -32,12 +32,15 @@ final class AppRouter {
     var path: [Route] = []
 
     func push(_ route: Route) { path.append(route) }
-    /// Puts `route` in place of the current screen, so Back skips it.
-    func replaceTop(with route: Route) { path = path.dropLast() + [route] }
+    /// Puts `route` in place of `screen`, so Back skips it. Does nothing if the user has already left `screen`:
+    /// its answer came too late to move them.
+    func replace(_ screen: Route, with route: Route) {
+        if path.last == screen { path[path.count - 1] = route }
+    }
     func popToRoot() { path.removeAll() }
-    /// Back to the Loved ones list, if it is still open.
-    func popToLovedOnes() {
-        if let index = path.lastIndex(of: .lovedOnes) { path.removeSubrange((index + 1)...) }
+    /// From `screen` back to the Loved ones list, if both are still open.
+    func popToLovedOnes(from screen: Route) {
+        if path.contains(screen), let index = path.lastIndex(of: .lovedOnes) { path.removeSubrange((index + 1)...) }
     }
 
     static func route(for card: HomeCard) -> Route {
@@ -71,7 +74,7 @@ struct RootView: View {
         switch route {
         case .checkIn:
             CheckInView(viewModel: container.makeCheckIn(
-                onSubmitted: { router.replaceTop(with: .score(score: $0.score, familyNotified: $0.familyNotified)) }))
+                onSubmitted: { router.replace(.checkIn, with: .score(score: $0.score, familyNotified: $0.familyNotified)) }))
         case let .score(score, familyNotified):
             ScoreView(viewModel: container.makeScore(score: score, familyNotified: familyNotified,
                                                      onAddFamily: { router.push(.family) },
@@ -87,14 +90,14 @@ struct RootView: View {
                 onSelect: { router.push(.status(personId: $0)) }))
         case .addLovedOne:
             AddLovedOneView(viewModel: container.makeAddLovedOne(
-                onFollowed: { router.replaceTop(with: .status(personId: $0)) }))
+                onFollowed: { router.replace(.addLovedOne, with: .status(personId: $0)) }))
         case let .status(id):
             StatusView(viewModel: container.makeStatus(
                 personId: id,
                 onTimeline: { router.push(.timeline(personId: $0)) },
-                onUnlinked: router.popToLovedOnes))
+                onUnlinked: { router.popToLovedOnes(from: route) }))
         case let .timeline(id):
-            TimelineView(viewModel: container.makeTimeline(personId: id, onUnlinked: router.popToLovedOnes))
+            TimelineView(viewModel: container.makeTimeline(personId: id, onUnlinked: { router.popToLovedOnes(from: route) }))
         }
     }
 }

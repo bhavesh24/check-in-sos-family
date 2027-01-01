@@ -19,7 +19,7 @@ final class AccessibilityAuditTests: UITestCase {
     func testLovedOnesScreens() {
         let robot = home.openLovedOnes().assertLovedOnesShown()
         robot.audit()
-        robot.openStatus("p-2", name: "Arthur Patel").audit(ignoringCutByBar: true) // "Stop following" is below the fold
+        robot.openStatus("p-2", name: "Arthur Patel").auditTopAndEnd() // "Stop following" is below the fold
         robot.openTimeline().audit()
         // Without the chart, everything on Current status fits above the bar.
         robot.back(to: LovedOnesRobot.self).back(to: LovedOnesRobot.self).openStatus("p-3", name: "Edith Clarke").audit()

@@ -6,7 +6,7 @@ struct TimelineView: View {
     var body: some View {
         let rows = viewModel.rows
         ScrollViewReader { proxy in
-            FlowScreen(isLoading: viewModel.isLoading, errorMessage: viewModel.canRetry ? viewModel.errorMessage : nil,
+            FlowScreen(isLoading: viewModel.isLoading, errorMessage: viewModel.canRetry ? viewModel.errorMessage : nil, errorCount: viewModel.errorCount,
                        onRetry: viewModel.load) {
                 if viewModel.isEmpty {
                     MessageText(viewModel.emptyText, testID: "timeline.empty")
@@ -17,7 +17,7 @@ struct TimelineView: View {
                         .disabled(viewModel.isLoadingEarlier)
                         .accessibilityIdentifier("timeline.earlier")
                     if let error = viewModel.errorMessage, !viewModel.canRetry {
-                        ErrorBanner(message: error)
+                        ErrorBanner(message: error).scrolledToOnError()
                     }
                 }
                 VStack(alignment: .leading, spacing: 0) {
@@ -27,16 +27,13 @@ struct TimelineView: View {
                             .accessibilityIdentifier(row.testID)
                     }
                 }
+                .background(StaysInPlace(firstID: rows.first?.id))
             } actions: {
                 EmptyView()
             }
-            // Opens at the newest event. Earlier events then go above what was on screen.
+            // Opens at the newest event.
             .onChange(of: rows.first?.id) { oldFirst, _ in
-                if let oldFirst {
-                    proxy.scrollTo(oldFirst, anchor: .top)
-                } else if let newest = rows.last?.id {
-                    proxy.scrollTo(newest, anchor: .bottom)
-                }
+                if oldFirst == nil, let newest = rows.last?.id { proxy.scrollTo(newest, anchor: .bottom) }
             }
         }
         .navigationTitle("Timeline")

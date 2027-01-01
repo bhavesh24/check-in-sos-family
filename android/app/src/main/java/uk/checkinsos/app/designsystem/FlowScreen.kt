@@ -42,6 +42,7 @@ import androidx.compose.ui.unit.dp
 /**
  * Standard screen: top app bar (title `screen.title`, up button `nav.back` unless [onBack] is null),
  * optional step progress, scrolling content, then the progress indicator or error ([onRetry] adds "Try again").
+ * [errorCount] says how often something has failed: each time, the error scrolls into view, even if it says the same.
  * The actions are pinned at the bottom. With [opensAtEnd] it opens scrolled to the end, and content added
  * at the top leaves what is on screen in place.
  */
@@ -55,6 +56,7 @@ fun FlowScreen(
     totalSteps: Int? = null,
     isLoading: Boolean = false,
     errorMessage: String? = null,
+    errorCount: Int = 0,
     onRetry: (() -> Unit)? = null,
     opensAtEnd: Boolean = false,
     actions: (@Composable ColumnScope.() -> Unit)? = null,
@@ -111,15 +113,21 @@ fun FlowScreen(
                 )
             }
             if (errorMessage != null) {
-                val requester = remember { BringIntoViewRequester() }
-                LaunchedEffect(errorMessage) { requester.bringIntoView() }
-                Column(Modifier.bringIntoViewRequester(requester), verticalArrangement = Arrangement.spacedBy(24.dp)) {
+                Column(Modifier.scrolledToOnError(errorCount), verticalArrangement = Arrangement.spacedBy(24.dp)) {
                     ErrorBanner(errorMessage)
                     if (onRetry != null) SecondaryButton("Try again", "error.retry", onClick = onRetry)
                 }
             }
         }
     }
+}
+
+/** Scrolls the error it is on into view, now and whenever [errorCount] goes up. */
+@Composable
+fun Modifier.scrolledToOnError(errorCount: Int): Modifier {
+    val requester = remember { BringIntoViewRequester() }
+    LaunchedEffect(errorCount) { requester.bringIntoView() }
+    return bringIntoViewRequester(requester)
 }
 
 /** Normal copy that explains a screen. */
@@ -157,11 +165,11 @@ fun MessageText(
 
 /** Inline error message (test tag `error.message` unless a screen gives its own). */
 @Composable
-fun ErrorBanner(message: String, testTag: String = "error.message") {
+fun ErrorBanner(message: String, modifier: Modifier = Modifier, testTag: String = "error.message") {
     Row(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
-        modifier = Modifier.semantics(mergeDescendants = true) {}.testTag(testTag),
+        modifier = modifier.semantics(mergeDescendants = true) {}.testTag(testTag),
     ) {
         Icon(Icons.Filled.Warning, contentDescription = null, tint = AppTheme.colors.statusCritical)
         Text(message, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold, color = AppTheme.colors.statusCritical)

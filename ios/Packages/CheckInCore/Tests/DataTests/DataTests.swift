@@ -142,6 +142,7 @@ import Domain
         await #expect(throws: DomainError.offline) { try await lovedOnes.lovedOnes() }
         await #expect(throws: DomainError.offline) { try await lovedOnes.status(personId: "p-1") }
         await #expect(throws: DomainError.offline) { try await lovedOnes.timeline(personId: "p-1", before: nil) }
+        await #expect(throws: DomainError.offline) { try await lovedOnes.timeline(personId: "p-1", before: "x") }
         await #expect(throws: DomainError.offline) { try await lovedOnes.follow(code: "ABCDE-12345") }
         await #expect(throws: DomainError.offline) { try await lovedOnes.setMissedAfter(personId: "p-1", hours: 6) }
         await #expect(throws: DomainError.offline) { try await lovedOnes.stopFollowing(personId: "p-1") }

@@ -41,7 +41,7 @@ fun person(id: String, name: String, vararg checkIns: Pair<Int, Long>): LovedOne
 /** In-memory fake for every repository (test-only). Set [failure] to make every call throw it. */
 class FakeStore(
     private var statuses: List<LovedOneStatus> = emptyList(),
-    private val events: Map<String, List<TimelineEvent>> = emptyMap(),
+    var events: Map<String, List<TimelineEvent>> = emptyMap(),
     private val result: CheckInResult = CheckInResult(76, familyNotified = false),
     private var members: List<FamilyMember> = emptyList(),
     private val pageSize: Int = 50,
@@ -65,8 +65,9 @@ class FakeStore(
 
     override suspend fun lovedOnes(): List<LovedOne> = statuses.map { it.lovedOne }.also { check() }
     override suspend fun status(personId: String): LovedOneStatus {
+        val status = statuses.firstOrNull { it.lovedOne.id == personId } // the answer is fixed when asked, however late it arrives
         check()
-        return statuses.firstOrNull { it.lovedOne.id == personId } ?: throw DomainException.NotFound(personId)
+        return status ?: throw DomainException.NotFound(personId)
     }
     override suspend fun timeline(personId: String, before: String?): TimelinePage {
         check()

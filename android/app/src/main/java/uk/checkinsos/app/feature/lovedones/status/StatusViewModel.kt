@@ -28,18 +28,26 @@ class StatusViewModel(
         data object Unlinked : Event
     }
 
+    /** How often the hours were saved, so a reload asked for before a save can't bring the old ones back. */
+    private var hoursSaved = 0
+
     fun load() {
         setState { it.copy(isLoading = it.status == null || it.canRetry, errorMessage = null, canRetry = false) }
         viewModelScope.launch {
             try {
+                val savedBefore = hoursSaved
                 val status = getStatus(personId)
                 val lastCheckIn = DisplayText.lastCheckIn(status.lovedOne.lastCheckIn?.date, time.now(), zone)
-                setState { it.copy(status = status, lastCheckInText = lastCheckIn, isLoading = false) }
+                setState {
+                    val hours = it.missedAfterHours.takeIf { hoursSaved != savedBefore } ?: status.lovedOne.missedAfterHours
+                    val latest = status.copy(lovedOne = status.lovedOne.copy(missedAfterHours = hours))
+                    it.copy(status = latest, lastCheckInText = lastCheckIn, isLoading = false)
+                }
             } catch (e: DomainException.NotFound) {
                 setState { it.copy(isLoading = false) }
                 send(Event.Unlinked)
             } catch (e: Exception) {
-                setState { it.copy(isLoading = false, errorMessage = DisplayText.error(e), canRetry = true) }
+                setState { it.copy(isLoading = false, errorMessage = DisplayText.error(e), errorCount = it.errorCount + 1, canRetry = true) }
             }
         }
     }
@@ -49,6 +57,7 @@ class StatusViewModel(
         if (hours == currentState.missedAfterHours) return
         change {
             saveMissedAfter(personId, hours)
+            hoursSaved++
             setState { state ->
                 state.copy(status = state.status?.let { it.copy(lovedOne = it.lovedOne.copy(missedAfterHours = hours)) })
             }
@@ -78,7 +87,7 @@ class StatusViewModel(
             } catch (e: DomainException.NotFound) {
                 send(Event.Unlinked)
             } catch (e: Exception) {
-                setState { it.copy(errorMessage = DisplayText.error(e)) }
+                setState { it.copy(errorMessage = DisplayText.error(e), errorCount = it.errorCount + 1) }
             }
             setState { it.copy(isBusy = false) }
         }

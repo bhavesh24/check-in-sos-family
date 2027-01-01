@@ -7,6 +7,8 @@ struct FlowScreen<Content: View, Actions: View>: View {
     var totalSteps: Int?
     var isLoading = false
     var errorMessage: String?
+    /// How often something has failed. Each time, the error scrolls into view, even if it says the same as before.
+    var errorCount = 0
     /// Adds "Try again" under the error.
     var onRetry: (() async -> Void)?
     @ViewBuilder var content: Content
@@ -15,9 +17,7 @@ struct FlowScreen<Content: View, Actions: View>: View {
     var body: some View {
         ScrollViewReader { proxy in
             scrollingContent
-                .onChange(of: errorMessage) { _, message in
-                    if message != nil { proxy.scrollTo(Self.errorID, anchor: .bottom) }
-                }
+                .onChange(of: errorCount) { proxy.scrollTo(errorScrollID) }
         }
         .safeAreaInset(edge: .bottom) {
             if Actions.self != EmptyView.self {
@@ -30,8 +30,6 @@ struct FlowScreen<Content: View, Actions: View>: View {
         }
         .background(Theme.background)
     }
-
-    private static var errorID: String { "FlowScreen.error" }
 
     private var scrollingContent: some View {
         ScrollView {
@@ -56,13 +54,20 @@ struct FlowScreen<Content: View, Actions: View>: View {
                                 .accessibilityIdentifier("error.retry")
                         }
                     }
-                    .id(Self.errorID)
+                    .scrolledToOnError()
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(Theme.spacing)
         }
     }
+}
+
+private let errorScrollID = "FlowScreen.error"
+
+extension View {
+    /// Marks the error that `FlowScreen` scrolls to. Only needed for errors a screen draws in its own content.
+    func scrolledToOnError() -> some View { id(errorScrollID) }
 }
 
 /// Normal copy that explains a screen.

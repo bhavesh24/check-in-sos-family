@@ -1,5 +1,6 @@
 package uk.checkinsos.app.flows
 
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import uk.checkinsos.app.AppContainer
 
@@ -20,5 +21,28 @@ class TimelinePagesTest : FlowTest() {
         robot.waitFor("timeline.event.11")
         robot.assertText("timeline.event.0", "Score 74", "9 Jan, 06:00")
         robot.assertMissing("timeline.earlier")
+    }
+}
+
+/** As above, with each kind of request failing once. */
+class TimelinePagesOfflineTest : FlowTest() {
+    override val container = AppContainer.forTesting(offlineFirstTry = true, smallPages = true)
+
+    @Test fun anEarlierErrorShowsUnderItsButton() {
+        val robot = home.openLovedOnes()
+        robot.retryAfterOffline()
+        robot.tap("lovedOnes.row.p-2")
+        robot.retryAfterOffline()
+        robot.openTimeline().retryAfterOffline()
+
+        robot.tap("timeline.earlier")
+        robot.assertText("error.message", "Can't connect. Check your internet and try again.")
+        robot.assertMissing("error.retry") // "Show earlier" is the way to try again
+        fun top(tag: String) = robot.node(tag).fetchSemanticsNode().positionInRoot.y
+        assertTrue(top("timeline.earlier") < top("error.message") && top("error.message") < top("timeline.event.0"))
+
+        robot.tap("timeline.earlier")
+        robot.waitFor("timeline.event.9")
+        robot.assertMissing("error.message")
     }
 }

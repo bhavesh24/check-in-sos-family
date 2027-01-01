@@ -31,7 +31,7 @@ class LovedOnesViewModel(
                 val texts = list.associate { it.id to DisplayText.lastCheckIn(it.lastCheckIn?.date, now, zone) }
                 setState { it.copy(lovedOnes = list, checkInTexts = texts, isLoaded = true, isLoading = false) }
             } catch (e: Exception) {
-                setState { it.copy(isLoading = false, errorMessage = DisplayText.error(e)) }
+                setState { it.copy(isLoading = false, errorMessage = DisplayText.error(e), errorCount = it.errorCount + 1) }
             }
         }
     }

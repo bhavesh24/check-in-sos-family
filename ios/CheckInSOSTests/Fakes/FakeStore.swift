@@ -18,7 +18,7 @@ actor FakeStore: LovedOneRepository, CheckInRepository, FamilyRepository {
     private var statuses: [LovedOneStatus]
     private let pageSize: Int
     private(set) var codes: [String] = []
-    private let events: [String: [TimelineEvent]]
+    private var events: [String: [TimelineEvent]]
     private let result: CheckInResult
     private(set) var submitted: [CheckInAnswers] = []
     /// The id of every check-in sent, including those that failed.
@@ -41,8 +41,11 @@ actor FakeStore: LovedOneRepository, CheckInRepository, FamilyRepository {
 
     func setFailing(_ value: Bool) { failure = value ? TestFailure() : nil }
     func setFailure(_ error: DomainError?) { failure = error }
+    func setEvents(_ new: [TimelineEvent], for personId: String) { events[personId] = new }
     /// Makes every call wait until `release()`, to test a screen while it is loading or sending.
     func hold() { holding = true }
+    /// Lets new calls through, while those already waiting stay waiting.
+    func stopHolding() { holding = false }
     func release() {
         holding = false
         waiting.forEach { $0.resume() }
@@ -56,8 +59,9 @@ actor FakeStore: LovedOneRepository, CheckInRepository, FamilyRepository {
 
     func lovedOnes() async throws -> [LovedOne] { try await check(); return statuses.map(\.lovedOne) }
     func status(personId: String) async throws -> LovedOneStatus {
+        let status = statuses.first { $0.lovedOne.id == personId } // the answer is fixed when asked, however late it arrives
         try await check()
-        guard let status = statuses.first(where: { $0.lovedOne.id == personId }) else { throw DomainError.notFound(personId) }
+        guard let status else { throw DomainError.notFound(personId) }
         return status
     }
     func timeline(personId: String, before: String?) async throws -> TimelinePage {

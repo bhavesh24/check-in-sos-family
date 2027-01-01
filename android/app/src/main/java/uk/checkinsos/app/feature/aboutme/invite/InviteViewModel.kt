@@ -28,7 +28,7 @@ class InviteViewModel(
                 val expires = "Works once, until ${DisplayText.checkIn(invite.expiresAt, time.now(), zone)}"
                 setState { it.copy(code = invite.code, expiresText = expires, isMaking = false) }
             } catch (e: Exception) {
-                setState { it.copy(isMaking = false, errorMessage = DisplayText.error(e)) }
+                setState { it.copy(isMaking = false, errorMessage = DisplayText.error(e), errorCount = it.errorCount + 1) }
             }
         }
     }

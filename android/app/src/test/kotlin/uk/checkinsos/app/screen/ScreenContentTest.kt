@@ -1,10 +1,13 @@
 package uk.checkinsos.app.screen
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.platform.SoftwareKeyboardController
 import androidx.compose.ui.test.assertContentDescriptionEquals
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertTextContains
@@ -12,6 +15,7 @@ import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performImeAction
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import org.junit.Rule
 import org.junit.Test
@@ -20,6 +24,8 @@ import uk.checkinsos.app.designsystem.CheckInTheme
 import uk.checkinsos.app.fakes.FakeStore
 import uk.checkinsos.app.fakes.T0
 import uk.checkinsos.app.fakes.person
+import uk.checkinsos.app.feature.lovedones.add.AddLovedOneContent
+import uk.checkinsos.app.feature.lovedones.add.AddLovedOneUiState
 import uk.checkinsos.app.feature.lovedones.list.LovedOnesContent
 import uk.checkinsos.app.feature.lovedones.list.LovedOnesUiState
 import uk.checkinsos.app.feature.lovedones.status.StatusContent
@@ -118,6 +124,27 @@ class ScreenContentTest {
         assertTrue(message.bottom <= rule.onNodeWithTag("timeline.event.0").fetchSemanticsNode().boundsInRoot.top)
         rule.onNodeWithTag("timeline.earlier").performClick()
         assertEquals(1, asked)
+    }
+
+    @Test fun doneAndAddCloseTheKeyboard() {
+        var hides = 0
+        var adds = 0
+        val keyboard = object : SoftwareKeyboardController {
+            override fun show() = Unit
+            override fun hide() { hides++ }
+        }
+        show {
+            CompositionLocalProvider(LocalSoftwareKeyboardController provides keyboard) {
+                AddLovedOneContent(AddLovedOneUiState(code = "ABCDE-12345"), {}, {}, { adds++ })
+            }
+        }
+        rule.onNodeWithTag("redeem.code").performClick()
+        rule.onNodeWithTag("redeem.code").performImeAction()
+        assertEquals(1, adds)
+        assertEquals(1, hides)
+        rule.onNodeWithTag("redeem.submit").performClick()
+        assertEquals(2, adds)
+        assertEquals(2, hides)
     }
 
     @Test fun lovedOnesLoadingAndRetry() = assertLoadingAndRetry { loading, message, retry ->

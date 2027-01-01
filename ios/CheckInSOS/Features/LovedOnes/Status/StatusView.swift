@@ -6,7 +6,7 @@ struct StatusView: View {
     @State var viewModel: StatusViewModel
 
     var body: some View {
-        FlowScreen(isLoading: viewModel.isLoading, errorMessage: viewModel.errorMessage,
+        FlowScreen(isLoading: viewModel.isLoading, errorMessage: viewModel.errorMessage, errorCount: viewModel.errorCount,
                    onRetry: viewModel.canRetry ? { await viewModel.load() } : nil) {
             if viewModel.status != nil {
                 VStack(spacing: 8) {

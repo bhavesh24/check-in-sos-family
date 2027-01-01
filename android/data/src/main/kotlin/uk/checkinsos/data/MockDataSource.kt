@@ -55,7 +55,7 @@ class MockDataSource(
     }
 
     fun timeline(personId: String, before: String?): TimelinePage {
-        connect("timeline")
+        connect(if (before == null) "timeline" else "earlier timeline")
         val all = events[personId] ?: throw DomainException.NotFound(personId)
         val end = all.indexOfFirst { it.id == before }.takeIf { it >= 0 } ?: all.size
         val start = maxOf(0, end - timelinePageSize)

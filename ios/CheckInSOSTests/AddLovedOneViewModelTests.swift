@@ -41,12 +41,12 @@ import Testing
         let vm = makeVM(code: "ABCDE-12345")
         await store.setFailure(error)
         await vm.submit()
-        #expect(vm.codeError == copy && vm.errorMessage == nil)
+        #expect(vm.codeError == copy && vm.errorMessage == nil && vm.errorCount == 1)
         #expect(vm.code == "ABCDE-12345" && vm.canSubmit && followed.values.isEmpty)
 
         await store.setFailure(.offline)
         await vm.submit()
-        #expect(vm.codeError == nil && vm.errorMessage == DisplayText.offlineError)
+        #expect(vm.codeError == nil && vm.errorMessage == DisplayText.offlineError && vm.errorCount == 2)
 
         await store.setFailure(nil)
         await vm.submit()

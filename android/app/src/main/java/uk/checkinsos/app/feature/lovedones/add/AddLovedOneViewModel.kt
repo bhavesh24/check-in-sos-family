@@ -26,7 +26,7 @@ class AddLovedOneViewModel(private val follow: FollowLovedOne) :
             } catch (e: Exception) {
                 val codeError = DisplayText.codeError(e)
                 val other = if (codeError == null) DisplayText.error(e) else null
-                setState { it.copy(isSending = false, codeError = codeError, errorMessage = other) }
+                setState { it.copy(isSending = false, codeError = codeError, errorMessage = other, errorCount = it.errorCount + 1) }
             }
         }
     }

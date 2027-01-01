@@ -166,6 +166,7 @@ class OfflineFirstTryTest {
         assertFailsWith<DomainException.Offline> { lovedOnes.lovedOnes() }
         assertFailsWith<DomainException.Offline> { lovedOnes.status("p-1") }
         assertFailsWith<DomainException.Offline> { lovedOnes.timeline("p-1", null) }
+        assertFailsWith<DomainException.Offline> { lovedOnes.timeline("p-1", "x") }
         assertFailsWith<DomainException.Offline> { lovedOnes.follow("ABCDE-12345") }
         assertFailsWith<DomainException.Offline> { lovedOnes.setMissedAfter("p-1", 6) }
         assertFailsWith<DomainException.Offline> { lovedOnes.stopFollowing("p-1") }

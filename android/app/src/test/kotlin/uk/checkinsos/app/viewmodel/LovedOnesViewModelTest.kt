@@ -1,5 +1,6 @@
 package uk.checkinsos.app.viewmodel
 
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.test.runTest
 import org.junit.Rule
 import org.junit.Test
@@ -206,6 +207,32 @@ class StatusViewModelTest {
         assertEquals("36 hours", vm.state.value.missedAfterText)
     }
 
+    @Test fun aLateReloadKeepsHoursSavedInTheMeantime() = runTest {
+        val vm = makeVM()
+        vm.load()
+        val answer = CompletableDeferred<Unit>().also { store.gate = it }
+        vm.load()
+        store.gate = null
+        vm.setMissedAfter(6)
+        assertEquals("6 hours", vm.state.value.missedAfterText)
+        answer.complete(Unit) // still says 24
+        assertEquals("6 hours", vm.state.value.missedAfterText)
+    }
+
+    @Test fun everyFailureIsCounted() = runTest {
+        val vm = makeVM()
+        vm.load()
+        assertEquals(0, vm.state.value.errorCount)
+        store.failure = DomainException.Offline()
+        vm.setMissedAfter(36)
+        assertEquals(1, vm.state.value.errorCount)
+        vm.confirmStop() // the same message again
+        assertEquals(2, vm.state.value.errorCount)
+        assertEquals(DisplayText.OFFLINE_ERROR, vm.state.value.errorMessage)
+        vm.load()
+        assertEquals(3, vm.state.value.errorCount)
+    }
+
     @Test fun failingToSaveTheHoursKeepsTheOldOnes() = runTest {
         val vm = makeVM()
         vm.load()
@@ -375,6 +402,27 @@ class TimelineViewModelTest {
         vm.load() // brings the latest events again
         assertEquals(listOf("e0", "e1", "e2", "e3", "e4"), ids())
         assertFalse(vm.state.value.canShowEarlier)
+    }
+
+    @Test fun newEventsJoinTheEarlierOnesUntilTooManyAreNew() = runTest {
+        fun events(count: Int) =
+            mapOf("p-2" to (0 until count).map { TimelineEvent("e$it", T0.plusSeconds(it * 60L), TimelineEventKind.Score(70)) })
+        val store = FakeStore(events = events(5), pageSize = 2)
+        val vm = TimelineViewModel("p-2", GetTimeline(store), FixedTimeProvider(T0), ZoneOffset.UTC)
+        fun ids() = vm.state.value.rows.map { it.id }
+        vm.load()
+        vm.showEarlier()
+        store.events = events(6)
+        vm.load()
+        assertEquals(listOf("e1", "e2", "e3", "e4", "e5"), ids())
+        assertTrue(vm.state.value.canShowEarlier)
+
+        store.events = events(9) // e6 would be missing between e5 and the latest page
+        vm.load()
+        assertEquals(listOf("e7", "e8"), ids())
+        assertTrue(vm.state.value.canShowEarlier)
+        vm.showEarlier()
+        assertEquals(listOf("e5", "e6", "e7", "e8"), ids())
     }
 
     @Test fun showingEarlierForSomeoneNoLongerLinkedGoesBackToTheList() = runTest {

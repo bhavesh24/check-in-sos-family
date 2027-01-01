@@ -7,6 +7,8 @@ data class AddLovedOneUiState(
     /** What is wrong with the code. */
     val codeError: String? = null,
     val errorMessage: String? = null,
+    /** Goes up with every failure, so the same message twice still scrolls into view. */
+    val errorCount: Int = 0,
 ) {
     val canSubmit: Boolean get() = !isSending && code.isNotBlank()
 }

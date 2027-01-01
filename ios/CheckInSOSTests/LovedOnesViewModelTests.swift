@@ -160,6 +160,33 @@ private let tokyo = TimeZone(identifier: "Asia/Tokyo")!
         #expect(vm.missedAfterText == "36 hours")
     }
 
+    @Test func aLateReloadKeepsHoursSavedInTheMeantime() async {
+        let vm = makeVM()
+        await vm.load()
+        await store.hold()
+        let reload = Task { await vm.load() }
+        while await store.waiting.isEmpty { await Task.yield() }
+        await store.stopHolding()
+        await vm.setMissedAfter(6)
+        #expect(vm.missedAfterText == "6 hours")
+        await store.release() // still says 24
+        await reload.value
+        #expect(vm.missedAfterText == "6 hours")
+    }
+
+    @Test func everyFailureIsCounted() async {
+        let vm = makeVM()
+        await vm.load()
+        #expect(vm.errorCount == 0)
+        await store.setFailure(.offline)
+        await vm.setMissedAfter(36)
+        #expect(vm.errorCount == 1)
+        await vm.confirmStop() // the same message again
+        #expect(vm.errorCount == 2 && vm.errorMessage == DisplayText.offlineError)
+        await vm.load()
+        #expect(vm.errorCount == 3)
+    }
+
     @Test func failingToSaveTheHoursKeepsTheOldOnes() async {
         let vm = makeVM()
         await vm.load()
@@ -296,6 +323,26 @@ private let tokyo = TimeZone(identifier: "Asia/Tokyo")!
         #expect(vm.rows.map(\.id) == ["e0", "e1", "e2", "e3", "e4"] && !vm.canShowEarlier)
         await vm.load() // brings the latest events again
         #expect(vm.rows.map(\.id) == ["e0", "e1", "e2", "e3", "e4"] && !vm.canShowEarlier)
+    }
+
+    @Test func newEventsJoinTheEarlierOnesUntilTooManyAreNew() async {
+        func events(_ count: Int) -> [TimelineEvent] {
+            (0..<count).map { TimelineEvent(id: "e\($0)", date: t0.addingTimeInterval(Double($0) * 60), kind: .score(70)) }
+        }
+        let store = FakeStore(events: ["p-2": events(5)], pageSize: 2)
+        let vm = TimelineViewModel(personId: "p-2", getTimeline: GetTimeline(lovedOnes: store), time: FixedTimeProvider(t0),
+                                   timeZone: .gmt, onUnlinked: {})
+        await vm.load()
+        await vm.showEarlier()
+        await store.setEvents(events(6), for: "p-2")
+        await vm.load()
+        #expect(vm.rows.map(\.id) == ["e1", "e2", "e3", "e4", "e5"] && vm.canShowEarlier)
+
+        await store.setEvents(events(9), for: "p-2") // e6 would be missing between e5 and the latest page
+        await vm.load()
+        #expect(vm.rows.map(\.id) == ["e7", "e8"] && vm.canShowEarlier)
+        await vm.showEarlier()
+        #expect(vm.rows.map(\.id) == ["e5", "e6", "e7", "e8"])
     }
 
     @Test func showingEarlierForSomeoneNoLongerLinkedGoesBackToTheList() async {
