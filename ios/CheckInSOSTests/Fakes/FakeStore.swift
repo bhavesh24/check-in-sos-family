@@ -1,5 +1,6 @@
 import Domain
 import Foundation
+import Testing
 @testable import CheckInSOS
 
 let t0 = Date(timeIntervalSince1970: 1_768_467_600)
@@ -13,18 +14,23 @@ func person(_ id: String, _ name: String, _ checkIns: [(score: Int, hoursAgo: Do
 }
 
 /// In-memory fake for every repository (test-only). After `setFailure` every call throws that error.
-actor FakeStore: LovedOneRepository, CheckInRepository {
+actor FakeStore: LovedOneRepository, CheckInRepository, FamilyRepository {
     private let statuses: [LovedOneStatus]
     private let events: [String: [TimelineEvent]]
     private let result: CheckInResult
     private(set) var submitted: [CheckInAnswers] = []
+    /// The id of every check-in sent, including those that failed.
+    private(set) var attemptedIds: [UUID] = []
+    private var members: [FamilyMember]
+    private(set) var invitesMade = 0
     private var failure: (any Error)?
     /// Calls waiting for `release()`. Only used after `hold()`.
     private(set) var waiting: [CheckedContinuation<Void, Never>] = []
     private var holding = false
 
     init(statuses: [LovedOneStatus] = [], events: [String: [TimelineEvent]] = [:],
-         result: CheckInResult = CheckInResult(score: 76, familyNotified: false)) {
+         result: CheckInResult = CheckInResult(score: 76, familyNotified: false), members: [FamilyMember] = []) {
+        self.members = members
         self.statuses = statuses
         self.events = events
         self.result = result
@@ -52,7 +58,19 @@ actor FakeStore: LovedOneRepository, CheckInRepository {
         return status
     }
     func timeline(personId: String) async throws -> [TimelineEvent] { try await check(); return events[personId] ?? [] }
-    func submit(_ answers: CheckInAnswers) async throws -> CheckInResult {
+    func family() async throws -> [FamilyMember] { try await check(); return members }
+    func remove(linkId: String) async throws {
+        try await check()
+        members.removeAll { $0.id == linkId }
+    }
+    /// "CODE-1", "CODE-2"…, each lasting a week.
+    func createInvite() async throws -> Invite {
+        try await check()
+        invitesMade += 1
+        return Invite(code: "CODE-\(invitesMade)", expiresAt: t0.addingTimeInterval(7 * 24 * 3600))
+    }
+    func submit(_ answers: CheckInAnswers, id: UUID) async throws -> CheckInResult {
+        attemptedIds.append(id)
         try await check()
         submitted.append(answers)
         return result
@@ -63,8 +81,10 @@ actor FakeStore: LovedOneRepository, CheckInRepository {
 @MainActor
 func whileWaiting(_ store: FakeStore, _ load: @escaping @MainActor () async -> Void, _ look: () -> Void) async {
     await store.hold()
-    let task = Task { await load() }
-    while await store.waiting.isEmpty { await Task.yield() }
+    var finished = false
+    let task = Task { await load(); finished = true }
+    while await store.waiting.isEmpty, !finished { await Task.yield() }
+    #expect(!finished, "Nothing was sent")
     look()
     await store.release()
     await task.value

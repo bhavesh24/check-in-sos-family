@@ -4,13 +4,14 @@ final class HomeRobot: Robot {
     @discardableResult
     func assertShown() -> Self {
         assertTitle("Home")
-        for id in ["home.role.olderAdult", "home.role.family"] {
+        for id in ["home.checkIn", "home.family", "home.lovedOnes"] {
             waitFor(id)
         }
         assertMissing("nav.back")
         return self
     }
 
-    func chooseOlderAdult() -> OlderAdultRobot { tap("home.role.olderAdult"); return OlderAdultRobot(app) }
-    func chooseFamily() -> FamilyRobot { tap("home.role.family"); return FamilyRobot(app) }
+    func openCheckIn() -> CheckInRobot { tap("home.checkIn"); return CheckInRobot(app) }
+    func openLovedOnes() -> FamilyRobot { tap("home.lovedOnes"); return FamilyRobot(app) }
+    func openMyFamily() -> MyFamilyRobot { tap("home.family"); return MyFamilyRobot(app) }
 }

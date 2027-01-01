@@ -112,6 +112,18 @@ fun FlowScreen(
     }
 }
 
+/** Normal copy that explains a screen. */
+@Composable
+fun BodyText(text: String, modifier: Modifier = Modifier, testTag: String? = null, textAlign: TextAlign? = null) {
+    Text(
+        text,
+        style = MaterialTheme.typography.bodyLarge,
+        color = AppTheme.colors.text,
+        textAlign = textAlign,
+        modifier = modifier.then(if (testTag != null) Modifier.testTag(testTag) else Modifier),
+    )
+}
+
 /** Large body copy used for messages. */
 @Composable
 fun MessageText(

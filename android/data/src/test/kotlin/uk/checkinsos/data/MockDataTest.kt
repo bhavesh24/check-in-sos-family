@@ -4,6 +4,8 @@ import kotlinx.coroutines.test.runTest
 import uk.checkinsos.domain.model.CheckInAnswers
 import uk.checkinsos.domain.model.CheckInResult
 import uk.checkinsos.domain.model.DomainException
+import uk.checkinsos.domain.model.FamilyMember
+import uk.checkinsos.domain.model.Invite
 import uk.checkinsos.domain.model.LovedOne
 import uk.checkinsos.domain.model.Mood
 import uk.checkinsos.domain.model.PhysicalWellbeing
@@ -12,6 +14,7 @@ import uk.checkinsos.domain.model.TimelineEventKind.LowScoreAlert
 import uk.checkinsos.domain.model.TimelineEventKind.MissedCheckInAlert
 import uk.checkinsos.domain.model.TimelineEventKind.Score
 import java.time.Instant
+import java.util.UUID
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
@@ -76,10 +79,42 @@ class MockDataTest {
     }
 
     @Test fun onlyALowCheckInTellsTheFamily() = runTest {
-        suspend fun submit(physical: PhysicalWellbeing, mood: Mood) = checkIns.submit(CheckInAnswers(physical, mood))
+        suspend fun submit(physical: PhysicalWellbeing, mood: Mood) = checkIns.submit(UUID.randomUUID(), CheckInAnswers(physical, mood))
         assertEquals(CheckInResult(76, familyNotified = false), submit(PhysicalWellbeing.GOOD, Mood.PLEASANT))
         assertEquals(CheckInResult(70, familyNotified = false), submit(PhysicalWellbeing.ILL, Mood.HAPPY))
         assertEquals(CheckInResult(38, familyNotified = true), submit(PhysicalWellbeing.ILL, Mood.ANXIOUS))
+    }
+
+    @Test fun nobodyIsToldWithoutFamily() = runTest {
+        val source = MockDataSource()
+        FamilyRepositoryImpl(source).remove("l-1")
+        assertEquals(
+            CheckInResult(38, familyNotified = false),
+            CheckInRepositoryImpl(source).submit(UUID.randomUUID(), CheckInAnswers(PhysicalWellbeing.ILL, Mood.ANXIOUS)),
+        )
+    }
+
+    @Test fun sendingTheSameCheckInAgainGivesTheFirstResult() = runTest {
+        val id = UUID.randomUUID()
+        val best = CheckInAnswers(PhysicalWellbeing.FINE, Mood.HAPPY)
+        val first = checkIns.submit(id, CheckInAnswers(PhysicalWellbeing.ILL, Mood.ANXIOUS))
+        assertEquals(first, checkIns.submit(id, best))
+        assertEquals(100, checkIns.submit(UUID.randomUUID(), best).score)
+    }
+
+    @Test fun familyMatchesTheSpecAndCanBeRemoved() = runTest {
+        val family = FamilyRepositoryImpl(MockDataSource())
+        assertEquals(listOf(FamilyMember("l-1", "Priya Shah", ago(14 * 1440))), family.family()) // 1 Jan 2026
+        assertFailsWith<DomainException.NotFound> { family.remove("x") }
+        family.remove("l-1")
+        assertTrue(family.family().isEmpty())
+    }
+
+    @Test fun invitesLastAWeekAndAnotherOneIsDifferent() = runTest {
+        val family = FamilyRepositoryImpl(MockDataSource())
+        val expiry = ago(-7 * 1440) // 22 Jan, 09:00
+        assertEquals(Invite("7KQ2M-X9D4R", expiry), family.createInvite())
+        assertEquals(Invite("3FHT8-W6PZN", expiry), family.createInvite())
     }
 }
 
@@ -88,15 +123,22 @@ class OfflineFirstTryTest {
         val source = MockDataSource(offlineFirstTry = true)
         val lovedOnes = LovedOneRepositoryImpl(source)
         val checkIns = CheckInRepositoryImpl(source)
+        val family = FamilyRepositoryImpl(source)
         val answers = CheckInAnswers(PhysicalWellbeing.GOOD, Mood.PLEASANT)
         assertFailsWith<DomainException.Offline> { lovedOnes.lovedOnes() }
         assertFailsWith<DomainException.Offline> { lovedOnes.status("p-1") }
         assertFailsWith<DomainException.Offline> { lovedOnes.timeline("p-1") }
-        assertFailsWith<DomainException.Offline> { checkIns.submit(answers) }
+        assertFailsWith<DomainException.Offline> { checkIns.submit(UUID.randomUUID(), answers) }
+        assertFailsWith<DomainException.Offline> { family.family() }
+        assertFailsWith<DomainException.Offline> { family.remove("l-1") }
+        assertFailsWith<DomainException.Offline> { family.createInvite() }
 
         assertEquals(3, lovedOnes.lovedOnes().size)
         assertEquals(7, lovedOnes.status("p-1").recentScores.size)
         assertEquals(8, lovedOnes.timeline("p-1").size)
-        assertEquals(76, checkIns.submit(answers).score)
+        assertEquals(76, checkIns.submit(UUID.randomUUID(), answers).score)
+        assertEquals(1, family.family().size)
+        assertEquals("7KQ2M-X9D4R", family.createInvite().code)
+        family.remove("l-1")
     }
 }

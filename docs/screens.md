@@ -165,6 +165,7 @@ verified number that SMS alerts need. Someone who already has a profile skips Na
 - Title "My family". Text "These people are told if your score is low or you miss a check-in. They can see your scores, but not your answers."
 - Rows `family.row.<linkId>`: avatar, name, "Since 1 Jan 2026", and a "Remove" button `family.remove.<linkId>` (label "Remove Priya Shah").
 - "Remove" asks first: title "Remove Priya Shah?", message "They won't see your scores or be told if you need help.", buttons "Remove" `family.confirmRemove` (destructive) and "Cancel" `family.cancelRemove`.
+  If removing fails, the error is shown and the person stays in the list. Someone who was already removed elsewhere just leaves the list.
 - Empty: "You haven't added any family yet." `family.empty`.
 - "Invite family" `family.invite` goes to Invite.
 
@@ -174,6 +175,7 @@ verified number that SMS alerts need. Someone who already has a profile skips Na
 - "Works once, until 22 Jan, 09:00" `invite.expires`.
 - "Share code" `invite.share` opens the system share sheet with "Follow me on Check-in Family with this code: 7KQ2M-X9D4R".
 - "Make another code" `invite.another` replaces the one shown. Earlier codes still work.
+- The first code is made when the screen opens, and coming back to it or rotating the phone keeps the same one. Until there is a code, both buttons are disabled. If making another one fails, the current code stays.
 
 ### Loved ones
 **Loved ones**

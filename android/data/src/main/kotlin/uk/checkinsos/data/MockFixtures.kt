@@ -18,6 +18,14 @@ object MockFixtures {
         val missedMinutesBefore: List<Long> = emptyList(),
     )
 
+    internal data class Family(val linkId: String, val name: String, val daysAgo: Long)
+
+    /** The family who are told about the user. */
+    internal val family = listOf(Family("l-1", "Priya Shah", daysAgo = 14))
+
+    /** New invite codes, in the order they are given out. */
+    internal val inviteCodes = listOf("7KQ2M-X9D4R", "3FHT8-W6PZN")
+
     /** The people the user follows, in the order shown. */
     internal val lovedOnes = listOf(
         Person("p-1", "Margaret Wilson", listOf(72, 70, 74, 68, 73, 78, 76), checkInMinutesBefore = 60),

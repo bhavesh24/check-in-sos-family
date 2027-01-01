@@ -23,7 +23,7 @@ This file holds what you need day to day.
 
 Rules:
 - Domain never imports UI frameworks or the Data layer. Repositories are protocols/interfaces in Domain, and Data implements them.
-- **Use cases do one action each** (`SubmitCheckIn`, `GetLovedOnes`, `GetLovedOneStatus`, `GetTimeline`).
+- **Use cases do one action each** (`SubmitCheckIn`, `GetFamily`, `RemoveFamilyMember`, `CreateInvite`, `GetLovedOnes`, `GetLovedOneStatus`, `GetTimeline`).
   - Swift calls them with `callAsFunction`; Kotlin uses `operator fun invoke`.
   - Repositories and use cases are `async throws` on iOS and `suspend` on Android.
 - **Domain services:**
@@ -31,11 +31,13 @@ Rules:
   - `TimeProvider`: an injectable clock. On iOS it isn't called `Clock`, which would clash with Swift's protocol.
 - **Errors:** `DomainError` (Swift) and `DomainException` (Kotlin), each with `notFound` and `offline`/`Offline`. `DisplayText.error` turns them into copy.
   - Current status and Timeline report `notFound` as "unlinked", and the router goes back to Loved ones.
-- **Loading:** `isLoading` is true only while there is nothing to show yet, or after "Try again"; other reloads are quiet. `FlowScreen` draws `loading`, `error.message` and, when given `onRetry`, `error.retry`.
+- **Loading:** `isLoading` is true only while there is nothing to show yet, or after "Try again"; other reloads are quiet. `FlowScreen` draws `loading`, `error.message` and, when given `onRetry`, `error.retry`. Pass `onRetry` only when loading failed: after a failed action, its own button is the way to try again.
 - **Data:** `MockDataSource` is an in-memory store (a Swift `actor`; a Kotlin class) that stands in for the server, seeded from `MockFixtures`.
   - `ScoreCalculator` lives here: a **placeholder** formula (Good+Pleasant = 76, Ill+Anxious = 38).
   - `MockFixtures.fixedNow` / `FIXED_NOW` = 2026-01-15T09:00:00Z.
   - The people the user follows are `p-1` to `p-3`.
+  - The family who are told about the user starts as `l-1` Priya Shah. Without family, a low score alerts nobody.
+- **Checking in:** each Check-in screen makes one id and reuses it when sending fails. The server (and the mock) answers a repeated id with the first result, so family are never alerted twice.
 - **Presentation:**
   - One View + ViewModel per screen.
   - On iOS, ViewModels are `@MainActor @Observable` and Views hold them in `@State var viewModel`.
@@ -51,7 +53,7 @@ Rules:
     - Each screen is `XScreen(viewModel, nav callbacks)`, which collects state and events, plus a stateless `XContent(state, intents)` that the Robolectric screen tests render directly.
     - `@Preview`s go only in `uk.checkinsos.app.previews` (excluded). The top-app-bar title has the Android-only tag `screen.title`.
 - **DI:** a manual composition root (`AppContainer`) wires everything through constructor injection; there's no DI framework.
-  - Test mode uses fresh mock data and `FixedTimeProvider(fixedNow)`. On iOS that's the `-ui-testing` launch argument; on Android it's a test `AppContainer`.
+  - Test mode uses fresh mock data, `FixedTimeProvider(fixedNow)`, UTC and the UK region. On iOS that's the `-ui-testing` launch argument; on Android it's a test `AppContainer`.
   - Adding `-offline-first-try` (iOS) or `forTesting(offlineFirstTry = true)` (Android) makes each kind of request fail once, then work.
 - **UI conventions:** every interactive element gets the test ID listed in `docs/screens.md`, via `accessibilityIdentifier` on iOS and `Modifier.testTag` on Android.
   - UI tests use robot (page-object) helpers.

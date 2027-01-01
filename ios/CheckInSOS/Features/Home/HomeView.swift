@@ -5,15 +5,11 @@ struct HomeView: View {
 
     var body: some View {
         FlowScreen {
-            Text("Are you")
-                .font(.title.weight(.bold))
-                .foregroundStyle(Theme.text)
-                .accessibilityAddTraits(.isHeader)
             VStack(spacing: 12) {
                 ForEach(viewModel.options) { option in
                     RoleCard(title: option.title, description: option.description,
-                             systemImage: option.flow.systemImage, tint: Theme.color(for: option.flow)) {
-                        viewModel.select(option.flow)
+                             systemImage: option.card.systemImage, tint: Theme.color(for: option.card.flow)) {
+                        viewModel.select(option.card)
                     }
                     .accessibilityIdentifier(option.id)
                 }
@@ -25,11 +21,12 @@ struct HomeView: View {
     }
 }
 
-private extension AppFlow {
+private extension HomeCard {
     var systemImage: String {
         switch self {
-        case .aboutMe: "person.fill.checkmark"
-        case .lovedOnes: "person.2.fill"
+        case .checkIn: "person.fill.checkmark"
+        case .family: "person.2.fill"
+        case .lovedOnes: "heart.fill"
         }
     }
 }

@@ -13,25 +13,31 @@ final class LandscapeTests: UITestCase {
         try super.tearDownWithError()
     }
 
-    func testOlderAdultInLandscape() {
+    func testCheckInInLandscape() {
         home.audit()
-        let robot = home.chooseOlderAdult().assertAssessmentShown().answer(physical: "ill", mood: "anxious")
+        let robot = home.openCheckIn().assertCheckInShown().answer(physical: "ill", mood: "anxious")
         robot.audit(ignoringCutByBar: true)
         robot.submit().assertScore(38, familyNotified: true).audit(ignoringCutByBar: true)
     }
 
-    func testFamilyInLandscape() {
-        let robot = home.chooseFamily().assertLovedOnesShown()
+    func testMyFamilyInLandscape() {
+        let robot = home.openMyFamily().assertPriyaShown()
+        robot.audit(ignoringCutByBar: true)
+        robot.invite().assertCode("7KQ2M-X9D4R").audit(ignoringCutByBar: true)
+    }
+
+    func testLovedOnesInLandscape() {
+        let robot = home.openLovedOnes().assertLovedOnesShown()
         robot.audit()
         robot.openStatus("p-2", name: "Arthur Patel").audit(ignoringCutByBar: true)
         robot.openTimeline().audit()
     }
 
     func testRotatingKeepsState() {
-        let robot = home.chooseOlderAdult().answer(physical: "ill", mood: "anxious")
+        let robot = home.openCheckIn().answer(physical: "ill", mood: "anxious")
         rotate(to: .portrait)
-        XCTAssertTrue(robot.element("assessment.physical.ill").isSelected)
-        XCTAssertTrue(robot.element("assessment.mood.anxious").isSelected)
+        XCTAssertTrue(robot.element("checkIn.physical.ill").isSelected)
+        XCTAssertTrue(robot.element("checkIn.mood.anxious").isSelected)
         robot.submit().assertScore(38, familyNotified: true)
     }
 

@@ -46,6 +46,13 @@ All models are immutable `data class`es, `enum`s or sealed types in `domain/…/
 | `LovedOne` | `id`, `name`, `lastCheckIn: ScoreRecord?` | Someone the user follows. `null` = never checked in. |
 | `LovedOneStatus` | `lovedOne`, `recentScores` | What Current status shows. Scores are the last few, oldest first. |
 
+### Family — [`Models.kt`](domain/src/main/kotlin/uk/checkinsos/domain/model/Models.kt)
+
+| Type | Fields | Notes |
+|---|---|---|
+| `FamilyMember` | `id`, `name`, `since` | Someone who is told about the user. `id` is the link between them. |
+| `Invite` | `code`, `expiresAt` | A single-use code that lets one family member follow the user. |
+
 ### Check-in
 
 | Type | Values |
@@ -100,7 +107,8 @@ every method is `suspend`.
 | Interface | Operations |
 |---|---|
 | `LovedOneRepository` | `lovedOnes()`, `status(personId)`, `timeline(personId)` |
-| `CheckInRepository` | `submit(answers)` |
+| `CheckInRepository` | `submit(id, answers)` |
+| `FamilyRepository` | `family()`, `remove(linkId)`, `createInvite()` |
 
 ---
 
@@ -108,11 +116,14 @@ every method is `suspend`.
 
 One action each, invoked with `suspend operator fun invoke`, in `domain/…/usecase`.
 
-In [`CheckInUseCases.kt`](domain/src/main/kotlin/uk/checkinsos/domain/usecase/CheckInUseCases.kt) and [`LovedOneUseCases.kt`](domain/src/main/kotlin/uk/checkinsos/domain/usecase/LovedOneUseCases.kt):
+In [`CheckInUseCases.kt`](domain/src/main/kotlin/uk/checkinsos/domain/usecase/CheckInUseCases.kt), [`FamilyUseCases.kt`](domain/src/main/kotlin/uk/checkinsos/domain/usecase/FamilyUseCases.kt) and [`LovedOneUseCases.kt`](domain/src/main/kotlin/uk/checkinsos/domain/usecase/LovedOneUseCases.kt):
 
 | Use case | Behaviour |
 |---|---|
-| `SubmitCheckIn` | Sends the two answers; returns the score and whether family were alerted |
+| `SubmitCheckIn` | Sends the two answers; returns the score and whether family were alerted. The same `id` gives the first result again |
+| `GetFamily` | Who is told if the user may need help, longest-standing first |
+| `RemoveFamilyMember` | Stops sharing with someone. Already removed counts as removed |
+| `CreateInvite` | Makes a new code. Earlier ones still work |
 | `GetLovedOnes` | Everyone the user follows |
 | `GetLovedOneStatus` | One loved one with their recent scores |
 | `GetTimeline` | Events, oldest first. Events at the same time keep their order, so a check-in comes before its alert |
@@ -125,9 +136,9 @@ In `data/src/main/kotlin/uk/checkinsos/data`.
 
 | File | Role |
 |---|---|
-| [`MockDataSource.kt`](data/src/main/kotlin/uk/checkinsos/data/MockDataSource.kt) | A class that stands in for the server, built from `MockFixtures`. Every score below 70 gets an alert at the same time. Throws `DomainException.NotFound` for unknown IDs. A check-in is scored but not kept yet. `offlineFirstTry` makes each kind of request fail once, for UI tests. |
+| [`MockDataSource.kt`](data/src/main/kotlin/uk/checkinsos/data/MockDataSource.kt) | A class that stands in for the server, built from `MockFixtures`. Every score below 70 gets an alert at the same time. Throws `DomainException.NotFound` for unknown IDs. Alerts are only reported while there is family. A check-in's result is kept by its id, but it isn't added to any history yet. `offlineFirstTry` makes each kind of request fail once, for UI tests. |
 | [`ScoreCalculator.kt`](data/src/main/kotlin/uk/checkinsos/data/ScoreCalculator.kt) | **Placeholder formula**, used only by the mock data. Physical points (fine 50, good 38, ill 20, very sick 5) + mood points (happy 50, pleasant 38, anxious 18, depressed 5). Good+Pleasant = 76, Ill+Anxious = 38. |
-| [`Repositories.kt`](data/src/main/kotlin/uk/checkinsos/data/Repositories.kt) | `LovedOneRepositoryImpl`, `CheckInRepositoryImpl`: thin classes that pass calls on to the data source. |
+| [`Repositories.kt`](data/src/main/kotlin/uk/checkinsos/data/Repositories.kt) | `LovedOneRepositoryImpl`, `CheckInRepositoryImpl`, `FamilyRepositoryImpl`: thin classes that pass calls on to the data source. |
 | [`MockFixtures.kt`](data/src/main/kotlin/uk/checkinsos/data/MockFixtures.kt) | Seed data shared with iOS and `docs/screens.md`. |
 
 ### Seed data
@@ -138,6 +149,7 @@ In `data/src/main/kotlin/uk/checkinsos/data`.
 | `p-2` | Arthur Patel | 74, 71, 66, 60, 52, 45, 38 | 06:00 |
 | `p-3` | Edith Clarke | none; missed check-in alert today at 03:00 | — |
 
+- Family: `l-1` Priya Shah, since 1 Jan 2026. Invite codes: `7KQ2M-X9D4R`, then `3FHT8-W6PZN`, each lasting a week.
 - `FIXED_NOW` = 2026-01-15T09:00:00Z. `MockDataSource(now)` places all seed times relative to `now`.
 
 ---

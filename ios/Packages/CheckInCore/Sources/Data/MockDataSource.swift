@@ -3,10 +3,14 @@ import Foundation
 
 /// Stands in for the server, seeded with `MockFixtures`. The API replaces it behind the same repositories.
 public actor MockDataSource {
+    private let now: Date
     private let statuses: [LovedOneStatus]
     private let events: [String: [TimelineEvent]]
     private let offlineFirstTry: Bool
     private var tried: Set<String> = []
+    private var members: [FamilyMember]
+    private var checkIns: [UUID: CheckInResult] = [:]
+    private var invitesMade = 0
 
     /// - Parameters:
     ///   - now: reference time the seeded check-ins are relative to.
@@ -33,6 +37,8 @@ public actor MockDataSource {
                 TimelineEvent(id: "\(person.id)-event-\(index + 1)", date: event.1, kind: event.0)
             }
         }
+        members = MockFixtures.family.map { FamilyMember(id: $0.id, name: $0.name, since: date($0.daysAgo * 24 * 60)) }
+        self.now = now
         self.statuses = statuses
         self.events = events
         self.offlineFirstTry = offlineFirstTry
@@ -61,10 +67,32 @@ public actor MockDataSource {
         return events
     }
 
-    /// The user already has family (see docs/screens.md), so every low score alerts someone.
-    func submit(_ answers: CheckInAnswers) throws -> CheckInResult {
+    func family() throws -> [FamilyMember] {
         try connect()
+        return members
+    }
+
+    func remove(linkId: String) throws {
+        try connect()
+        guard let index = members.firstIndex(where: { $0.id == linkId }) else { throw DomainError.notFound(linkId) }
+        members.remove(at: index)
+    }
+
+    /// Lasts a week, like the server's. The codes start again once they run out.
+    func createInvite() throws -> Invite {
+        try connect()
+        defer { invitesMade += 1 }
+        return Invite(code: MockFixtures.inviteCodes[invitesMade % MockFixtures.inviteCodes.count],
+                      expiresAt: now.addingTimeInterval(7 * 24 * 3600))
+    }
+
+    /// A low score alerts the family, if there is any. The same `id` gives the first result again.
+    func submit(_ answers: CheckInAnswers, id: UUID) throws -> CheckInResult {
+        try connect()
+        if let sent = checkIns[id] { return sent }
         let score = ScoreCalculator.score(answers)
-        return CheckInResult(score: score, familyNotified: !ScoreThreshold.isGood(score))
+        let result = CheckInResult(score: score, familyNotified: !ScoreThreshold.isGood(score) && !members.isEmpty)
+        checkIns[id] = result
+        return result
     }
 }

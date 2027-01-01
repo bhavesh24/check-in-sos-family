@@ -2,9 +2,12 @@ package uk.checkinsos.domain.repository
 
 import uk.checkinsos.domain.model.CheckInAnswers
 import uk.checkinsos.domain.model.CheckInResult
+import uk.checkinsos.domain.model.FamilyMember
+import uk.checkinsos.domain.model.Invite
 import uk.checkinsos.domain.model.LovedOne
 import uk.checkinsos.domain.model.LovedOneStatus
 import uk.checkinsos.domain.model.TimelineEvent
+import java.util.UUID
 
 /** The people the user follows. */
 interface LovedOneRepository {
@@ -18,6 +21,19 @@ interface LovedOneRepository {
 
 /** The user's own check-ins. */
 interface CheckInRepository {
-    /** Sends a check-in. The server scores it and alerts the family. */
-    suspend fun submit(answers: CheckInAnswers): CheckInResult
+    /**
+     * Sends a check-in. The server scores it and alerts the family.
+     * Sending the same [id] again returns the first result, so a retry never checks in or alerts twice.
+     */
+    suspend fun submit(id: UUID, answers: CheckInAnswers): CheckInResult
+}
+
+/** The family members who are told about the user. */
+interface FamilyRepository {
+    /** Longest-standing first. */
+    suspend fun family(): List<FamilyMember>
+    suspend fun remove(linkId: String)
+
+    /** Makes a new single-use code. Earlier codes still work. */
+    suspend fun createInvite(): Invite
 }

@@ -30,8 +30,8 @@ import uk.checkinsos.app.feature.family.timeline.TimelineContent
 import uk.checkinsos.app.feature.family.timeline.TimelineScreen
 import uk.checkinsos.app.feature.family.timeline.TimelineUiState
 import uk.checkinsos.app.feature.family.timeline.TimelineViewModel
-import uk.checkinsos.app.feature.olderadult.assessment.AssessmentContent
-import uk.checkinsos.app.feature.olderadult.assessment.AssessmentUiState
+import uk.checkinsos.app.feature.aboutme.checkin.CheckInContent
+import uk.checkinsos.app.feature.aboutme.checkin.CheckInUiState
 import uk.checkinsos.app.feature.shared.DisplayText
 import uk.checkinsos.domain.model.DomainException
 import uk.checkinsos.domain.model.PhysicalWellbeing
@@ -55,15 +55,15 @@ class ScreenContentTest {
         rule.onNodeWithTag("error.message").assertTextContains(error)
     }
 
-    @Test fun assessmentShowsErrorAndDisablesSubmitWhileSubmitting() {
+    @Test fun checkInShowsErrorAndDisablesSubmitWhileSubmitting() {
         show(dark = true) {
-            AssessmentContent(
-                AssessmentUiState(PhysicalWellbeing.GOOD, null, isSubmitting = true, errorMessage = error),
+            CheckInContent(
+                CheckInUiState(PhysicalWellbeing.GOOD, null, isSubmitting = true, errorMessage = error),
                 {}, {}, {}, {},
             )
         }
         assertError()
-        rule.onNodeWithTag("assessment.submit").assertIsNotEnabled()
+        rule.onNodeWithTag("checkIn.submit").assertIsNotEnabled()
         rule.onNodeWithTag("error.retry").assertDoesNotExist() // Submit is the way to try again
     }
 

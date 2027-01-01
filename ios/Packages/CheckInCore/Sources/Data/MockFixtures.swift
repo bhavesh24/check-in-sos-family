@@ -17,6 +17,12 @@ public enum MockFixtures {
         var missedMinutesBefore: [Int] = []
     }
 
+    /// The family who are told about the user: link id, name and how many days ago they were added.
+    static let family = [(id: "l-1", name: "Priya Shah", daysAgo: 14)]
+
+    /// New invite codes, in the order they are given out.
+    static let inviteCodes = ["7KQ2M-X9D4R", "3FHT8-W6PZN"]
+
     /// The people the user follows, in the order shown.
     static let lovedOnes = [
         Person(id: "p-1", name: "Margaret Wilson", scores: [72, 70, 74, 68, 73, 78, 76], checkInMinutesBefore: 60),
