@@ -100,6 +100,16 @@ python3 scripts/check_ios_coverage.py ios/build/All.xcresult 80
 - A missing toolchain only warns. Android needs a JDK 17+: set `JAVA_HOME` under `env` in `.claude/settings.local.json` (git-ignored).
 - Logs are in `<git-dir>/claude-stop-tests/`.
 
+## Tests first (TDD)
+From step 3 of `intent.md` on:
+- If behaviour changes, update `docs/screens.md` first.
+- Write the tests on both platforms before the code, run them, and check they fail for the right reason.
+- Write just enough code to make them pass, then tidy up with the tests still passing.
+- For domain rules, use cases and ViewModels, write unit tests first. For UI, write one test per user journey.
+- For bugs, write a test that reproduces the bug before fixing it.
+- Finish each failing-then-passing cycle within one turn, so the stop hook only sees passing tests.
+- In each step's PR, list which tests were written first and how they failed.
+
 ## Coverage gates (never lower 80% silently)
 - CI enforces both gates in `.github/workflows/ci.yml`. A `changes` job picks the platforms a change touches; `ios-unit`/`android-unit` (lint, tests, overall gate) feed the required `Unit tests` check, and `ios-ui`/`android-ui` (UI flows, UI-only gate; `ios-ui` also merges bundles for the iOS overall gate) feed `UI tests`. Skipped platforms count as passing.
 - **Overall, ≥80% line coverage, all layers.**

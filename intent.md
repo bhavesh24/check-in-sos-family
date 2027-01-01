@@ -50,6 +50,14 @@ Step 8 may be split in two if it gets too big to review.
 
 ## Testing
 
+- **Tests first (TDD), from step 3 on:**
+  - If behaviour changes, update `docs/screens.md` first.
+  - Write the tests on both platforms before the code, run them, and check they fail for the right reason.
+  - Write just enough code to make them pass, then tidy up with the tests still passing.
+  - For domain rules, use cases and ViewModels, write unit tests first. For UI, write one test per user journey.
+  - For bugs, write a test that reproduces the bug before fixing it.
+  - Finish each failing-then-passing cycle within one turn, so the stop hook only sees passing tests.
+  - In each step's PR, list which tests were written first and how they failed.
 - The existing setup stays: view model tests, robots and UI flows on both platforms, and the accessibility and landscape checks on every new screen.
 - **Contract test:** a copy of the backend's `openapi.json` is kept in the repo, and the API repositories are tested against sample answers that are checked against it. This catches the apps and backend drifting apart.
 - **Retry test:** a check-in that times out and is sent again must reuse its id, so family are never alerted twice.
