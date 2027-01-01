@@ -49,6 +49,15 @@ open class Robot(val rule: ComposeTestRule) {
         node(tag).assertDoesNotExist()
     }
 
+    /** "Can't connect" with a "Try again" button; taps it and checks the error has gone. */
+    fun retryAfterOffline() {
+        assertText("error.message", "Can't connect. Check your internet and try again.")
+        assertText("error.retry", "Try again")
+        tap("error.retry")
+        assertMissing("error.message")
+        assertMissing("error.retry")
+    }
+
     fun assertTitle(title: String) = assertText("screen.title", title)
 
     fun assertStep(step: Int, of: Int) = assertText("stepProgress", "Step $step of $of")

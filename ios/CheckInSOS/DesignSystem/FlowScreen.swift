@@ -1,10 +1,14 @@
 import SwiftUI
 
-/// Standard screen layout: optional step progress and scrolling content, with the actions pinned at the bottom.
+/// Standard screen layout: optional step progress, scrolling content, then the progress indicator or error.
+/// The actions are pinned at the bottom.
 struct FlowScreen<Content: View, Actions: View>: View {
     var step: Int?
     var totalSteps: Int?
+    var isLoading = false
     var errorMessage: String?
+    /// Adds "Try again" under the error.
+    var onRetry: (() async -> Void)?
     @ViewBuilder var content: Content
     @ViewBuilder var actions: Actions
 
@@ -15,8 +19,20 @@ struct FlowScreen<Content: View, Actions: View>: View {
                     StepProgress(step: step, total: totalSteps)
                 }
                 content
+                if isLoading {
+                    ProgressView()
+                        .controlSize(.large)
+                        .frame(maxWidth: .infinity)
+                        .accessibilityLabel("Loading")
+                        .accessibilityIdentifier("loading")
+                }
                 if let errorMessage {
                     ErrorBanner(message: errorMessage)
+                    if let onRetry {
+                        Button("Try again") { Task { await onRetry() } }
+                            .buttonStyle(.secondary)
+                            .accessibilityIdentifier("error.retry")
+                    }
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)

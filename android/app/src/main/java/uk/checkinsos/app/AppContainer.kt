@@ -47,9 +47,12 @@ class AppContainer(
             AppContainer(MockDataSource(Instant.now()), SystemTimeProvider, ZoneId.systemDefault())
         }
 
-        /** UI tests: fresh mock data, the fixed clock and UTC times, so every run is deterministic. */
-        fun forTesting(): AppContainer = AppContainer(
-            MockDataSource(MockFixtures.FIXED_NOW), FixedTimeProvider(MockFixtures.FIXED_NOW), ZoneOffset.UTC,
+        /**
+         * UI tests: fresh mock data, the fixed clock and UTC times, so every run is deterministic.
+         * With [offlineFirstTry], each kind of request fails once, then works.
+         */
+        fun forTesting(offlineFirstTry: Boolean = false): AppContainer = AppContainer(
+            MockDataSource(MockFixtures.FIXED_NOW, offlineFirstTry), FixedTimeProvider(MockFixtures.FIXED_NOW), ZoneOffset.UTC,
         )
     }
 }

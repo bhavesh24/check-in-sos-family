@@ -17,6 +17,8 @@ data class TimelineRowState(
 data class TimelineUiState(
     val rows: List<TimelineRowState> = emptyList(),
     val isLoaded: Boolean = false,
+    /** True while there is nothing to show yet, and after "Try again". Other reloads are quiet. */
+    val isLoading: Boolean = false,
     val errorMessage: String? = null,
 ) {
     val emptyText: String get() = "No events yet"

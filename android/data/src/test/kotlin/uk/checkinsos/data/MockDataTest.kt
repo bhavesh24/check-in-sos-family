@@ -82,3 +82,21 @@ class MockDataTest {
         assertEquals(CheckInResult(38, familyNotified = true), submit(PhysicalWellbeing.ILL, Mood.ANXIOUS))
     }
 }
+
+class OfflineFirstTryTest {
+    @Test fun eachKindOfRequestFailsOnceThenWorks() = runTest {
+        val source = MockDataSource(offlineFirstTry = true)
+        val lovedOnes = LovedOneRepositoryImpl(source)
+        val checkIns = CheckInRepositoryImpl(source)
+        val answers = CheckInAnswers(PhysicalWellbeing.GOOD, Mood.PLEASANT)
+        assertFailsWith<DomainException.Offline> { lovedOnes.lovedOnes() }
+        assertFailsWith<DomainException.Offline> { lovedOnes.status("p-1") }
+        assertFailsWith<DomainException.Offline> { lovedOnes.timeline("p-1") }
+        assertFailsWith<DomainException.Offline> { checkIns.submit(answers) }
+
+        assertEquals(3, lovedOnes.lovedOnes().size)
+        assertEquals(7, lovedOnes.status("p-1").recentScores.size)
+        assertEquals(8, lovedOnes.timeline("p-1").size)
+        assertEquals(76, checkIns.submit(answers).score)
+    }
+}

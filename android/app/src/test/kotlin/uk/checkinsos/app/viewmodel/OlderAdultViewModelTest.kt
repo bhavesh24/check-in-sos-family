@@ -8,6 +8,7 @@ import uk.checkinsos.app.designsystem.AppFlow
 import uk.checkinsos.app.fakes.FakeStore
 import uk.checkinsos.app.fakes.MainDispatcherRule
 import uk.checkinsos.app.fakes.T0
+import uk.checkinsos.app.fakes.TestFailure
 import uk.checkinsos.app.fakes.collect
 import uk.checkinsos.app.feature.home.HomeViewModel
 import uk.checkinsos.app.feature.olderadult.assessment.AssessmentViewModel
@@ -20,6 +21,7 @@ import uk.checkinsos.app.feature.shared.ScoreBand
 import uk.checkinsos.app.navigation.Routes
 import uk.checkinsos.domain.model.CheckInAnswers
 import uk.checkinsos.domain.model.CheckInResult
+import uk.checkinsos.domain.model.DomainException
 import uk.checkinsos.domain.model.Mood
 import uk.checkinsos.domain.model.PhysicalWellbeing
 import uk.checkinsos.domain.usecase.SubmitCheckIn
@@ -109,7 +111,7 @@ class AssessmentViewModelTest {
     }
 
     @Test fun retryAfterFailureClearsTheError() = runTest {
-        val store = FakeStore().apply { failing = true }
+        val store = FakeStore().apply { failure = TestFailure() }
         val vm = makeVM(store, PhysicalWellbeing.GOOD, Mood.PLEASANT)
         val events = collect(vm.events)
         vm.submit()
@@ -117,10 +119,20 @@ class AssessmentViewModelTest {
         assertEquals(DisplayText.GENERIC_ERROR, vm.state.value.errorMessage)
         assertTrue(vm.state.value.canSubmit)
 
-        store.failing = false
+        store.failure = null
         vm.submit()
         assertNull(vm.state.value.errorMessage)
         assertEquals(1, events.size)
+    }
+
+    @Test fun offlineKeepsTheAnswers() = runTest {
+        val store = FakeStore().apply { failure = DomainException.Offline() }
+        val vm = makeVM(store, PhysicalWellbeing.GOOD, Mood.PLEASANT)
+        vm.submit()
+        assertEquals(DisplayText.OFFLINE_ERROR, vm.state.value.errorMessage)
+        assertEquals(PhysicalWellbeing.GOOD, vm.state.value.physical)
+        assertEquals(Mood.PLEASANT, vm.state.value.mood)
+        assertTrue(vm.state.value.canSubmit)
     }
 
     @Test fun answerCopyAndTags() {
@@ -162,7 +174,8 @@ class ScoreAndSharedTest {
     }
 
     @Test fun sharedCopy() {
-        assertEquals("Something went wrong. Please try again.", DisplayText.GENERIC_ERROR)
+        assertEquals("Can't connect. Check your internet and try again.", DisplayText.error(DomainException.Offline()))
+        assertEquals("Something went wrong. Please try again.", DisplayText.error(TestFailure()))
         assertEquals("Score 76", DisplayText.score(76))
         assertEquals("No score yet", DisplayText.score(null))
         assertEquals("MW", DisplayText.initials("Margaret Wilson"))

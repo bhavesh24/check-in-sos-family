@@ -4,7 +4,7 @@ struct TimelineView: View {
     @State var viewModel: TimelineViewModel
 
     var body: some View {
-        FlowScreen(errorMessage: viewModel.errorMessage) {
+        FlowScreen(isLoading: viewModel.isLoading, errorMessage: viewModel.errorMessage, onRetry: viewModel.load) {
             if viewModel.isEmpty {
                 MessageText(viewModel.emptyText, testID: "timeline.empty")
             }

@@ -5,7 +5,7 @@ struct StatusView: View {
     @State var viewModel: StatusViewModel
 
     var body: some View {
-        FlowScreen(errorMessage: viewModel.errorMessage) {
+        FlowScreen(isLoading: viewModel.isLoading, errorMessage: viewModel.errorMessage, onRetry: viewModel.load) {
             if viewModel.status != nil {
                 VStack(spacing: 8) {
                     Text(viewModel.scoreCaption)

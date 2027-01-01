@@ -16,6 +16,8 @@ final class TimelineViewModel {
 
     private(set) var rows: [Row] = []
     private(set) var isLoaded = false
+    /// True while there is nothing to show yet, and after "Try again". Other reloads are quiet.
+    private(set) var isLoading = false
     private(set) var errorMessage: String?
 
     let emptyText = "No events yet"
@@ -25,15 +27,21 @@ final class TimelineViewModel {
     private let getTimeline: GetTimeline
     private let time: any TimeProvider
     private let timeZone: TimeZone
+    private let onUnlinked: () -> Void
 
-    init(personId: String, getTimeline: GetTimeline, time: any TimeProvider, timeZone: TimeZone) {
+    init(personId: String, getTimeline: GetTimeline, time: any TimeProvider, timeZone: TimeZone,
+         onUnlinked: @escaping () -> Void) {
         self.personId = personId
         self.getTimeline = getTimeline
         self.time = time
         self.timeZone = timeZone
+        self.onUnlinked = onUnlinked
     }
 
     func load() async {
+        isLoading = !isLoaded || errorMessage != nil
+        errorMessage = nil
+        defer { isLoading = false }
         do {
             let events = try await getTimeline(personId: personId)
             rows = events.enumerated().map { index, event in
@@ -42,9 +50,10 @@ final class TimelineViewModel {
                     severity: event.kind.severity, kind: event.kind)
             }
             isLoaded = true
-            errorMessage = nil
+        } catch DomainError.notFound {
+            onUnlinked()
         } catch {
-            errorMessage = DisplayText.genericError
+            errorMessage = DisplayText.error(error)
         }
     }
 }

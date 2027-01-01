@@ -14,6 +14,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Warning
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -27,6 +28,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -35,7 +37,8 @@ import androidx.compose.ui.unit.dp
 
 /**
  * Standard screen: top app bar (title `screen.title`, up button `nav.back` unless [onBack] is null),
- * optional step progress, scrolling content and actions pinned at the bottom.
+ * optional step progress, scrolling content, then the progress indicator or error ([onRetry] adds "Try again").
+ * The actions are pinned at the bottom.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -45,7 +48,9 @@ fun FlowScreen(
     modifier: Modifier = Modifier,
     step: Int? = null,
     totalSteps: Int? = null,
+    isLoading: Boolean = false,
     errorMessage: String? = null,
+    onRetry: (() -> Unit)? = null,
     actions: (@Composable ColumnScope.() -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
@@ -90,7 +95,19 @@ fun FlowScreen(
         ) {
             if (step != null && totalSteps != null) StepProgress(step, totalSteps)
             content()
-            if (errorMessage != null) ErrorBanner(errorMessage)
+            if (isLoading) {
+                CircularProgressIndicator(
+                    color = colors.primary,
+                    modifier = Modifier
+                        .align(Alignment.CenterHorizontally)
+                        .testTag("loading")
+                        .semantics { contentDescription = "Loading" },
+                )
+            }
+            if (errorMessage != null) {
+                ErrorBanner(errorMessage)
+                if (onRetry != null) SecondaryButton("Try again", "error.retry", onClick = onRetry)
+            }
         }
     }
 }

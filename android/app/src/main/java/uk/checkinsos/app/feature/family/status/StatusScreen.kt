@@ -38,20 +38,28 @@ fun StatusScreen(
     viewModel: StatusViewModel,
     onBack: () -> Unit,
     onTimeline: (String) -> Unit,
+    onUnlinked: () -> Unit,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     LaunchedEffect(Unit) { viewModel.load() }
-    EventEffect(viewModel.events) { onTimeline(it.personId) }
-    StatusContent(state, onBack, onTimeline = viewModel::openTimeline)
+    EventEffect(viewModel.events) {
+        when (it) {
+            is StatusViewModel.Event.OpenTimeline -> onTimeline(it.personId)
+            StatusViewModel.Event.Unlinked -> onUnlinked()
+        }
+    }
+    StatusContent(state, onBack, onTimeline = viewModel::openTimeline, onRetry = viewModel::load)
 }
 
 @Composable
-fun StatusContent(state: StatusUiState, onBack: () -> Unit, onTimeline: () -> Unit) {
+fun StatusContent(state: StatusUiState, onBack: () -> Unit, onTimeline: () -> Unit, onRetry: () -> Unit) {
     val colors = AppTheme.colors
     FlowScreen(
         title = state.title,
         onBack = onBack,
+        isLoading = state.isLoading,
         errorMessage = state.errorMessage,
+        onRetry = onRetry,
         actions = { SecondaryButton("Timeline", "status.timeline", onClick = onTimeline) },
     ) {
         if (state.status == null) return@FlowScreen

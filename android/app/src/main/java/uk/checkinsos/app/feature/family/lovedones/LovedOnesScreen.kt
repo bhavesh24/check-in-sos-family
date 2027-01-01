@@ -14,12 +14,18 @@ fun LovedOnesScreen(viewModel: LovedOnesViewModel, onBack: () -> Unit, onSelect:
     val state by viewModel.state.collectAsStateWithLifecycle()
     LaunchedEffect(Unit) { viewModel.load() }
     EventEffect(viewModel.events) { onSelect(it.personId) }
-    LovedOnesContent(state, onBack, onSelect = viewModel::select)
+    LovedOnesContent(state, onBack, onSelect = viewModel::select, onRetry = viewModel::load)
 }
 
 @Composable
-fun LovedOnesContent(state: LovedOnesUiState, onBack: () -> Unit, onSelect: (String) -> Unit) {
-    FlowScreen(title = "Your loved ones", onBack = onBack, errorMessage = state.errorMessage) {
+fun LovedOnesContent(state: LovedOnesUiState, onBack: () -> Unit, onSelect: (String) -> Unit, onRetry: () -> Unit) {
+    FlowScreen(
+        title = "Your loved ones",
+        onBack = onBack,
+        isLoading = state.isLoading,
+        errorMessage = state.errorMessage,
+        onRetry = onRetry,
+    ) {
         GroupedList(state.lovedOnes) { person ->
             PersonRow(
                 name = person.name,

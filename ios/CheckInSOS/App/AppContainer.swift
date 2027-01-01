@@ -7,6 +7,8 @@ import Foundation
 @MainActor
 final class AppContainer {
     static let uiTestingArgument = "-ui-testing"
+    /// With `-ui-testing`: each kind of request fails once, then works.
+    static let offlineFirstTryArgument = "-offline-first-try"
 
     let time: any TimeProvider
     let timeZone: TimeZone
@@ -25,8 +27,8 @@ final class AppContainer {
     static func make(arguments: [String]) -> AppContainer {
         if arguments.contains(uiTestingArgument) {
             let now = MockFixtures.fixedNow
-            return AppContainer(source: MockDataSource(now: now), time: FixedTimeProvider(now),
-                                timeZone: TimeZone(identifier: "UTC")!)
+            return AppContainer(source: MockDataSource(now: now, offlineFirstTry: arguments.contains(offlineFirstTryArgument)),
+                                time: FixedTimeProvider(now), timeZone: TimeZone(identifier: "UTC")!)
         }
         return AppContainer(source: MockDataSource(now: Date()), time: SystemTimeProvider(), timeZone: .current)
     }
@@ -50,13 +52,14 @@ final class AppContainer {
                            onSelect: onSelect)
     }
 
-    func makeStatus(personId: String, onTimeline: @escaping (String) -> Void) -> StatusViewModel {
+    func makeStatus(personId: String, onTimeline: @escaping (String) -> Void,
+                    onUnlinked: @escaping () -> Void) -> StatusViewModel {
         StatusViewModel(personId: personId, getStatus: GetLovedOneStatus(lovedOnes: lovedOnes),
-                        time: time, timeZone: timeZone, onTimeline: onTimeline)
+                        time: time, timeZone: timeZone, onTimeline: onTimeline, onUnlinked: onUnlinked)
     }
 
-    func makeTimeline(personId: String) -> TimelineViewModel {
+    func makeTimeline(personId: String, onUnlinked: @escaping () -> Void) -> TimelineViewModel {
         TimelineViewModel(personId: personId, getTimeline: GetTimeline(lovedOnes: lovedOnes),
-                          time: time, timeZone: timeZone)
+                          time: time, timeZone: timeZone, onUnlinked: onUnlinked)
     }
 }

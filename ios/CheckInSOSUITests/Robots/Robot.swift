@@ -58,6 +58,16 @@ class Robot {
         XCTAssertFalse(element(id).exists, "Unexpected element '\(id)'", file: file, line: line)
     }
 
+    /// "Can't connect" with a "Try again" button; taps it and waits for the error to go.
+    func retryAfterOffline(auditing: Bool = false, file: StaticString = #filePath, line: UInt = #line) {
+        assertLabel("error.message", "Can't connect. Check your internet and try again.", file: file, line: line)
+        if auditing { audit(file: file, line: line) }
+        assertLabel("error.retry", "Try again", file: file, line: line)
+        tap("error.retry", file: file, line: line)
+        XCTAssertTrue(element("error.message").waitForNonExistence(timeout: timeout), file: file, line: line)
+        assertMissing("error.retry", file: file, line: line)
+    }
+
     func assertTitle(_ title: String, file: StaticString = #filePath, line: UInt = #line) {
         XCTAssertTrue(app.navigationBars[title].waitForExistence(timeout: timeout),
                       "Expected screen '\(title)'", file: file, line: line)

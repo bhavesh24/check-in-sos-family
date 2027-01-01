@@ -30,6 +30,10 @@ final class AppRouter {
 
     func push(_ route: Route) { path.append(route) }
     func popToRoot() { path.removeAll() }
+    /// Back to the Loved ones list, if it is still open.
+    func popToLovedOnes() {
+        if let index = path.lastIndex(of: .lovedOnes) { path.removeSubrange((index + 1)...) }
+    }
 
     static func route(for flow: AppFlow) -> Route {
         switch flow {
@@ -71,9 +75,10 @@ struct RootView: View {
         case let .status(id):
             StatusView(viewModel: container.makeStatus(
                 personId: id,
-                onTimeline: { router.push(.timeline(personId: $0)) }))
+                onTimeline: { router.push(.timeline(personId: $0)) },
+                onUnlinked: router.popToLovedOnes))
         case let .timeline(id):
-            TimelineView(viewModel: container.makeTimeline(personId: id))
+            TimelineView(viewModel: container.makeTimeline(personId: id, onUnlinked: router.popToLovedOnes))
         }
     }
 }

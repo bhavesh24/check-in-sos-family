@@ -70,7 +70,7 @@ All models are immutable `data class`es, `enum`s or sealed types in `domain/…/
 
 ### Errors — [`Errors.kt`](domain/src/main/kotlin/uk/checkinsos/domain/model/Errors.kt)
 
-- `DomainException` (sealed, extends `Exception`): `NotFound(id)`.
+- `DomainException` (sealed, extends `Exception`): `NotFound(id)`, and `Offline` for no connection or no answer in time.
 
 ### Relationships
 
@@ -125,7 +125,7 @@ In `data/src/main/kotlin/uk/checkinsos/data`.
 
 | File | Role |
 |---|---|
-| [`MockDataSource.kt`](data/src/main/kotlin/uk/checkinsos/data/MockDataSource.kt) | A class that stands in for the server, built from `MockFixtures`. Every score below 70 gets an alert at the same time. Throws `DomainException.NotFound` for unknown IDs. A check-in is scored but not kept yet. |
+| [`MockDataSource.kt`](data/src/main/kotlin/uk/checkinsos/data/MockDataSource.kt) | A class that stands in for the server, built from `MockFixtures`. Every score below 70 gets an alert at the same time. Throws `DomainException.NotFound` for unknown IDs. A check-in is scored but not kept yet. `offlineFirstTry` makes each kind of request fail once, for UI tests. |
 | [`ScoreCalculator.kt`](data/src/main/kotlin/uk/checkinsos/data/ScoreCalculator.kt) | **Placeholder formula**, used only by the mock data. Physical points (fine 50, good 38, ill 20, very sick 5) + mood points (happy 50, pleasant 38, anxious 18, depressed 5). Good+Pleasant = 76, Ill+Anxious = 38. |
 | [`Repositories.kt`](data/src/main/kotlin/uk/checkinsos/data/Repositories.kt) | `LovedOneRepositoryImpl`, `CheckInRepositoryImpl`: thin classes that pass calls on to the data source. |
 | [`MockFixtures.kt`](data/src/main/kotlin/uk/checkinsos/data/MockFixtures.kt) | Seed data shared with iOS and `docs/screens.md`. |

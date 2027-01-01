@@ -5,6 +5,8 @@ import Observation
 @MainActor @Observable
 final class LovedOnesViewModel {
     private(set) var lovedOnes: [LovedOne] = []
+    /// True while there is nothing to show yet, and after "Try again". Other reloads are quiet.
+    private(set) var isLoading = false
     private(set) var errorMessage: String?
 
     private let getLovedOnes: GetLovedOnes
@@ -20,11 +22,13 @@ final class LovedOnesViewModel {
     }
 
     func load() async {
+        isLoading = lovedOnes.isEmpty || errorMessage != nil
+        errorMessage = nil
+        defer { isLoading = false }
         do {
             lovedOnes = try await getLovedOnes()
-            errorMessage = nil
         } catch {
-            errorMessage = DisplayText.genericError
+            errorMessage = DisplayText.error(error)
         }
     }
 

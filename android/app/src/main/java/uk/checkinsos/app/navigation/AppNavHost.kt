@@ -33,6 +33,7 @@ fun CheckInSosRoot(container: AppContainer) {
 @Composable
 fun AppNavHost(container: AppContainer, navController: NavHostController = rememberNavController()) {
     val back: () -> Unit = { navController.navigateUp() }
+    val toLovedOnes: () -> Unit = { navController.popBackStack<Routes.LovedOnes>(inclusive = false) }
     NavHost(navController, startDestination = Routes.Home) {
         composable<Routes.Home> {
             HomeScreen(viewModel { container.makeHome() }) { navController.navigate(Routes.forFlow(it)) }
@@ -65,11 +66,12 @@ fun AppNavHost(container: AppContainer, navController: NavHostController = remem
                 viewModel { container.makeStatus(id) },
                 onBack = back,
                 onTimeline = { navController.navigate(Routes.Timeline(it)) },
+                onUnlinked = toLovedOnes,
             )
         }
         themed<Routes.Timeline>(AppFlow.LOVED_ONES) { entry ->
             val id = entry.toRoute<Routes.Timeline>().personId
-            TimelineScreen(viewModel { container.makeTimeline(id) }, onBack = back)
+            TimelineScreen(viewModel { container.makeTimeline(id) }, onBack = back, onUnlinked = toLovedOnes)
         }
     }
 }

@@ -29,7 +29,9 @@ Rules:
 - **Domain services:**
   - `ScoreThreshold`: 70 and above is good. It only chooses colours and copy; the server works out scores and alerts.
   - `TimeProvider`: an injectable clock. On iOS it isn't called `Clock`, which would clash with Swift's protocol.
-- **Errors:** `DomainError` (Swift) and `DomainException` (Kotlin), each with `notFound`.
+- **Errors:** `DomainError` (Swift) and `DomainException` (Kotlin), each with `notFound` and `offline`/`Offline`. `DisplayText.error` turns them into copy.
+  - Current status and Timeline report `notFound` as "unlinked", and the router goes back to Loved ones.
+- **Loading:** `isLoading` is true only while there is nothing to show yet, or after "Try again"; other reloads are quiet. `FlowScreen` draws `loading`, `error.message` and, when given `onRetry`, `error.retry`.
 - **Data:** `MockDataSource` is an in-memory store (a Swift `actor`; a Kotlin class) that stands in for the server, seeded from `MockFixtures`.
   - `ScoreCalculator` lives here: a **placeholder** formula (Good+Pleasant = 76, Ill+Anxious = 38).
   - `MockFixtures.fixedNow` / `FIXED_NOW` = 2026-01-15T09:00:00Z.
@@ -50,6 +52,7 @@ Rules:
     - `@Preview`s go only in `uk.checkinsos.app.previews` (excluded). The top-app-bar title has the Android-only tag `screen.title`.
 - **DI:** a manual composition root (`AppContainer`) wires everything through constructor injection; there's no DI framework.
   - Test mode uses fresh mock data and `FixedTimeProvider(fixedNow)`. On iOS that's the `-ui-testing` launch argument; on Android it's a test `AppContainer`.
+  - Adding `-offline-first-try` (iOS) or `forTesting(offlineFirstTry = true)` (Android) makes each kind of request fail once, then work.
 - **UI conventions:** every interactive element gets the test ID listed in `docs/screens.md`, via `accessibilityIdentifier` on iOS and `Modifier.testTag` on Android.
   - UI tests use robot (page-object) helpers.
   - Flow themes: each screen belongs to an `AppFlow`, "About me" (teal) or "Loved ones" (purple), and takes its colours (`docs/screens.md`, "Flow themes"). iOS applies `.flowTheme(route.flow)` in `RootView` and components read `@Environment(\.flowTheme)`; Android wraps each destination in `FlowTheme(flow)` (`themed<Route>(flow)` in `AppNavHost`) and components read `AppTheme.colors`. Never use a static teal `primary` in a component.

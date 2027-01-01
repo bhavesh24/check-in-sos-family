@@ -19,6 +19,16 @@ import Testing
         #expect(AppRouter.route(for: .lovedOnes) == .lovedOnes)
     }
 
+    @Test func unlinkedPersonPopsToTheListOnlyIfItIsOpen() {
+        let router = AppRouter()
+        router.path = [.lovedOnes, .status(personId: "p-1"), .timeline(personId: "p-1")]
+        router.popToLovedOnes()
+        #expect(router.path == [.lovedOnes])
+        router.popToRoot()
+        router.popToLovedOnes()
+        #expect(router.path.isEmpty)
+    }
+
     @Test func routerPushAndPopToRoot() {
         let router = AppRouter()
         router.push(.lovedOnes)
@@ -101,6 +111,15 @@ import Testing
         #expect(submitted.values.count == 1)
     }
 
+    @Test func offlineKeepsTheAnswers() async {
+        let store = FakeStore()
+        await store.setFailure(.offline)
+        let vm = makeVM(store, physical: .good, mood: .pleasant)
+        await vm.submit()
+        #expect(vm.errorMessage == DisplayText.offlineError)
+        #expect(vm.physical == .good && vm.mood == .pleasant && vm.canSubmit)
+    }
+
     @Test func answerCopyAndTestIds() {
         #expect(PhysicalWellbeing.allCases.map(\.title) == ["Fine", "Good", "Ill", "Very sick"])
         #expect(PhysicalWellbeing.verySick.testID == "assessment.physical.verySick")
@@ -138,7 +157,8 @@ import Testing
     }
 
     @Test func sharedCopy() {
-        #expect(DisplayText.genericError == "Something went wrong. Please try again.")
+        #expect(DisplayText.error(DomainError.offline) == "Can't connect. Check your internet and try again.")
+        #expect(DisplayText.error(TestFailure()) == "Something went wrong. Please try again.")
         #expect(DisplayText.score(76) == "Score 76")
         #expect(DisplayText.score(nil) == "No score yet")
         #expect(DisplayText.initials("Margaret Wilson") == "MW")

@@ -64,7 +64,7 @@ All entities are `Sendable` value types in [`Sources/Domain/Entities`](Sources/D
 
 ### Errors — [`DomainError.swift`](Sources/Domain/Entities/DomainError.swift)
 
-- `DomainError`: `notFound(id)`.
+- `DomainError`: `notFound(id)`, and `offline` for no connection or no answer in time.
 
 ### Relationships
 
@@ -119,7 +119,7 @@ In [`Sources/Data`](Sources/Data).
 
 | File | Role |
 |---|---|
-| [`MockDataSource.swift`](Sources/Data/MockDataSource.swift) | An `actor` that stands in for the server, built from `MockFixtures`. Every score below 70 gets an alert at the same time. Throws `DomainError.notFound` for unknown IDs. A check-in is scored but not kept yet. |
+| [`MockDataSource.swift`](Sources/Data/MockDataSource.swift) | An `actor` that stands in for the server, built from `MockFixtures`. Every score below 70 gets an alert at the same time. Throws `DomainError.notFound` for unknown IDs. A check-in is scored but not kept yet. `offlineFirstTry` makes each kind of request fail once, for UI tests. |
 | [`ScoreCalculator.swift`](Sources/Data/ScoreCalculator.swift) | **Placeholder formula**, used only by the mock data. Physical points (fine 50, good 38, ill 20, very sick 5) + mood points (happy 50, pleasant 38, anxious 18, depressed 5). Good+Pleasant = 76, Ill+Anxious = 38. |
 | [`Repositories.swift`](Sources/Data/Repositories.swift) | `LovedOneRepositoryImpl`, `CheckInRepositoryImpl`: thin structs that pass calls on to the data source. |
 | [`MockFixtures.swift`](Sources/Data/MockFixtures.swift) | Seed data shared with Android and `docs/screens.md`. |

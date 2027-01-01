@@ -9,6 +9,8 @@ data class StatusUiState(
     val status: LovedOneStatus? = null,
     /** "Last check-in Today, 08:00" / "No check-in yet", worked out against the clock at load. */
     val lastCheckInText: String = "",
+    /** True while there is nothing to show yet, and after "Try again". Other reloads are quiet. */
+    val isLoading: Boolean = false,
     val errorMessage: String? = null,
 ) {
     val title: String get() = status?.lovedOne?.name.orEmpty()

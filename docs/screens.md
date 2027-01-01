@@ -40,7 +40,7 @@ Scores, alerts and missed check-ins are decided by the backend; its rules are in
 - Score pill: the number on a tint of its band colour, or "No score". Accessibility text "Score 76" / "No score yet".
 - Haptics: primary and secondary buttons give a light tap on press (iOS `sensoryFeedback`, Android `performHapticFeedback`); answer tiles give a selection tick.
 - "When" text (`DisplayText.checkIn`): "Today, 08:00", "Yesterday, 08:00", otherwise "13 Jan, 08:00", relative to the injected clock. Times use the device time zone, and UTC in UI-test mode.
-- **Loading:** a screen waiting for the server shows a progress indicator `loading`. Buttons are disabled while their action runs, so nothing is sent twice.
+- **Loading:** a screen waiting for the server shows a progress indicator `loading` (accessibility label "Loading") while it has nothing to show yet, and after "Try again". Coming back to a screen reloads it quietly. Buttons are disabled while their action runs, so nothing is sent twice.
 - **Errors** appear in `error.message` on the current screen, and what the user entered is kept:
 
   | Cause | Copy |
@@ -52,7 +52,7 @@ Scores, alerts and missed check-ins are decided by the backend; its rules are in
 
 - A list or status that failed to load also has a "Try again" button `error.retry`.
 - If a reload fails, what was already showing stays and the error is added. Messages such as "No events yet" appear only after a successful load.
-- UI-test launch: iOS launch argument `-ui-testing`; Android test `AppContainer`. Both use fresh mock data and the fixed clock below, and start signed in. Adding `-signed-out` (iOS) or the signed-out container (Android) starts at Welcome.
+- UI-test launch: iOS launch argument `-ui-testing`; Android test `AppContainer`. Both use fresh mock data and the fixed clock below, and start signed in. Adding `-signed-out` (iOS) or the signed-out container (Android) starts at Welcome. Adding `-offline-first-try` (iOS) or `offlineFirstTry` (Android) makes each kind of request fail once with "Can't connect", then work.
 
 ## Design tokens
 | Token | Light | Dark | Notes |
