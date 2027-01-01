@@ -11,11 +11,11 @@
 > next to the original.
 
 Two native apps built from one design: **iOS** (SwiftUI) and **Android** (Jetpack Compose). The app
-lets someone do a daily wellbeing check-in, and lets their family see how they are doing. A score
-below 70 is marked as an alert on the family's timeline.
+lets someone do a daily wellbeing check-in, choose the family who are told when a score is below 70,
+and follow loved ones of their own.
 
-This build covers **only the screens after sign-in**. Home has two cards, one for checking in and one
-for family. Everything runs on **mock data**: there is no backend, no authentication and no real
+This build covers **only the screens after sign-in**. Home has three cards: checking in, my family
+and loved ones. Everything runs on **mock data**: there is no backend, no authentication and no real
 notifications.
 
 Both apps show the same copy, mock data, test IDs and behaviour. The single source of truth for the
@@ -24,11 +24,11 @@ finished app is [`docs/screens.md`](docs/screens.md). Day-to-day working notes f
 
 ## What's in the apps
 
-| Role | Flow |
+| Home card | Flow |
 |---|---|
-| Home | "Old age adult" / "Concerned family" |
-| Older adult | Assessment (physical + mood) → Score (below 70: "We're letting your family know you may need them.") |
-| Concerned family | Loved ones → Current status (score, last check-in and recent scores) → Timeline |
+| Check in | Check-in (physical + mood) → Score. Below 70 it says whether family were told, and where to get urgent help |
+| My family | Who is told about you, and removing them → Invite, which makes a code to share |
+| Loved ones | Loved ones → Current status (score, last check-in and recent scores) → Timeline |
 
 Every screen has a back control. Multi-step flows show
 "Step N of M". Each screen takes the colour of its flow: teal for "About me" and purple for
@@ -37,12 +37,13 @@ scales with the system font size, and dark mode is supported.
 
 ### What is mocked
 - **Data:** an in-memory `MockDataSource` seeded with three loved ones (Margaret Wilson 76, Arthur
-  Patel 38, Edith Clarke with no score yet) and a week of check-ins and alerts. Your own check-in
-  gets a score, but isn't kept yet.
+  Patel 38, Edith Clarke with no score yet) and a week of check-ins and alerts, and one family member
+  (Priya Shah). Your own check-in gets a score, but isn't added to any history yet. Invite codes can be made
+  and shared, but there is nowhere to enter one yet.
 - **Notifications:** none are sent. The alerts in the timelines are part of the mock data.
 - **Scoring:** the mock data scores check-ins with a **placeholder** formula. The backend will do this later.
   It reproduces the prototype's examples (Good + Pleasant = 76, Ill + Anxious = 38).
-- **Test mode:** fresh data, a fixed clock (2026-01-15 09:00 UTC) and UTC times. This is the
+- **Test mode:** fresh data, a fixed clock (2026-01-15 09:00 UTC), UTC times and the UK region. This is the
   `-ui-testing` launch argument on iOS and `AppContainer.forTesting()` on Android. Adding `-offline-first-try` or
   `offlineFirstTry = true` makes each kind of request fail once, to test "Try again".
 
@@ -123,8 +124,8 @@ Two **80% line-coverage gates** run on each platform. Neither threshold may be l
 
 | Gate | iOS | Android | Current |
 |---|---|---|---|
-| Overall (all tests, all layers) | merged `All.xcresult` + `scripts/check_ios_coverage.py` | Kover `koverVerify` (merged `all` variant: `:domain`, `:data`, `:app` debug) | iOS 98.1% (app target only, see below), Android 96.1% |
-| UI tests only, presentation layer | `UITests.xcresult` + `--scope presentation` | JaCoCo `uiCoverageVerify` (emulator) | iOS 98.6%, Android 97.8% |
+| Overall (all tests, all layers) | merged `All.xcresult` + `scripts/check_ios_coverage.py` | Kover `koverVerify` (merged `all` variant: `:domain`, `:data`, `:app` debug) | iOS 98.8% (app target only, see below), Android 97.5% |
+| UI tests only, presentation layer | `UITests.xcresult` + `--scope presentation` | JaCoCo `uiCoverageVerify` (emulator) | iOS 98.9%, Android 97.5% |
 
 The merged iOS bundle does not report the `CheckInCore` package, so the iOS overall gate measures the app
 target only. Domain and Data are at 100% when measured with `swift test --enable-code-coverage`.

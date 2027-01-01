@@ -9,7 +9,7 @@ class OfflineFlowTest : FlowTest() {
     override val container = AppContainer.forTesting(offlineFirstTry = true)
 
     @Test fun tryAgainOnEveryLovedOneScreen() {
-        val robot = home.chooseFamily()
+        val robot = home.openLovedOnes()
         robot.retryAfterOffline()
         robot.assertLovedOnesShown()
 
@@ -23,13 +23,30 @@ class OfflineFlowTest : FlowTest() {
         robot.assertTimeline(listOf("You were alerted: missed check-in" to "Today, 03:00"))
     }
 
+    @Test fun tryAgainInMyFamily() {
+        val robot = home.openMyFamily()
+        robot.assertMissing("family.empty")
+        robot.retryAfterOffline()
+        robot.assertPriyaShown()
+
+        robot.removePriya()
+        robot.assertText("error.message", "Can't connect. Check your internet and try again.")
+        robot.assertMissing("error.retry") // Remove is the way to try again
+        robot.assertPriyaShown()
+
+        val invite = robot.invite()
+        invite.assertEnabled("invite.share", false)
+        invite.retryAfterOffline()
+        invite.assertCode("7KQ2M-X9D4R")
+    }
+
     @Test fun checkInKeepsTheAnswersAndCanBeSentAgain() {
-        val robot = home.chooseOlderAdult().answer("ill", "anxious")
-        robot.tap("assessment.submit")
+        val robot = home.openCheckIn().answer("ill", "anxious")
+        robot.tap("checkIn.submit")
         robot.assertText("error.message", "Can't connect. Check your internet and try again.")
         robot.assertMissing("error.retry")
-        robot.node("assessment.physical.ill").assertIsSelected()
-        robot.node("assessment.mood.anxious").assertIsSelected()
+        robot.node("checkIn.physical.ill").assertIsSelected()
+        robot.node("checkIn.mood.anxious").assertIsSelected()
         robot.submit().assertScore(38, familyNotified = true)
     }
 }

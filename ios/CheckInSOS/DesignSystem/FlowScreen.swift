@@ -51,6 +51,25 @@ struct FlowScreen<Content: View, Actions: View>: View {
     }
 }
 
+/// Normal copy that explains a screen.
+struct BodyText: View {
+    let text: String
+    let testID: String?
+
+    init(_ text: String, testID: String? = nil) {
+        self.text = text
+        self.testID = testID
+    }
+
+    var body: some View {
+        Text(text)
+            .font(.body)
+            .foregroundStyle(Theme.text)
+            .fixedSize(horizontal: false, vertical: true)
+            .accessibilityIdentifier(testID ?? "")
+    }
+}
+
 /// Large body copy used for messages.
 struct MessageText: View {
     let text: String

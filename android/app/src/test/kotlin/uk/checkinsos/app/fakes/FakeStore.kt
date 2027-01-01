@@ -14,14 +14,18 @@ import org.junit.runner.Description
 import uk.checkinsos.domain.model.CheckInAnswers
 import uk.checkinsos.domain.model.CheckInResult
 import uk.checkinsos.domain.model.DomainException
+import uk.checkinsos.domain.model.FamilyMember
+import uk.checkinsos.domain.model.Invite
 import uk.checkinsos.domain.model.LovedOne
 import uk.checkinsos.domain.model.LovedOneStatus
 import uk.checkinsos.domain.model.ScoreRecord
 import uk.checkinsos.domain.model.TimelineEvent
 import uk.checkinsos.domain.repository.CheckInRepository
+import uk.checkinsos.domain.repository.FamilyRepository
 import uk.checkinsos.domain.repository.LovedOneRepository
 import java.time.Duration
 import java.time.Instant
+import java.util.UUID
 
 val T0: Instant = Instant.parse("2026-01-15T09:00:00Z")
 
@@ -38,8 +42,14 @@ class FakeStore(
     private val statuses: List<LovedOneStatus> = emptyList(),
     private val events: Map<String, List<TimelineEvent>> = emptyMap(),
     private val result: CheckInResult = CheckInResult(76, familyNotified = false),
-) : LovedOneRepository, CheckInRepository {
+    private var members: List<FamilyMember> = emptyList(),
+) : LovedOneRepository, CheckInRepository, FamilyRepository {
     val submitted = mutableListOf<CheckInAnswers>()
+
+    /** The id of every check-in sent, including those that failed. */
+    val attemptedIds = mutableListOf<UUID>()
+    var invitesMade = 0
+        private set
     var failure: Exception? = null
 
     /** When set, every call waits for it, to test a screen while it is loading or sending. */
@@ -56,7 +66,19 @@ class FakeStore(
         return statuses.firstOrNull { it.lovedOne.id == personId } ?: throw DomainException.NotFound(personId)
     }
     override suspend fun timeline(personId: String): List<TimelineEvent> = events[personId].orEmpty().also { check() }
-    override suspend fun submit(answers: CheckInAnswers): CheckInResult {
+    override suspend fun family(): List<FamilyMember> = members.also { check() }
+    override suspend fun remove(linkId: String) {
+        check()
+        members = members.filterNot { it.id == linkId }
+    }
+
+    /** "CODE-1", "CODE-2"…, each lasting a week. */
+    override suspend fun createInvite(): Invite {
+        check()
+        return Invite("CODE-${++invitesMade}", T0.plus(Duration.ofDays(7)))
+    }
+    override suspend fun submit(id: UUID, answers: CheckInAnswers): CheckInResult {
+        attemptedIds += id
         check()
         submitted += answers
         return result

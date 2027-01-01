@@ -2,7 +2,7 @@ import XCTest
 
 final class FamilyFlowTests: UITestCase {
     func testStatusShowsScoreAndCheckIns() {
-        home.chooseFamily()
+        home.openLovedOnes()
             .assertLovedOnesShown()
             .openStatus("p-1", name: "Margaret Wilson")
             .assertStatus(scoreLabel: "Score 76 out of 100")
@@ -11,7 +11,7 @@ final class FamilyFlowTests: UITestCase {
     }
 
     func testTimelineShowsEventsInOrder() {
-        home.chooseFamily()
+        home.openLovedOnes()
             .openStatus("p-2", name: "Arthur Patel")
             .assertStatus(scoreLabel: "Score 38 out of 100")
             .openTimeline()
@@ -32,7 +32,7 @@ final class FamilyFlowTests: UITestCase {
     }
 
     func testPersonWhoNeverCheckedInHasAMissedCheckIn() {
-        home.chooseFamily()
+        home.openLovedOnes()
             .openStatus("p-3", name: "Edith Clarke")
             .assertStatus(scoreLabel: "No score yet")
             .assertCheckIns(lastCheckIn: "No check-in yet", trend: nil)

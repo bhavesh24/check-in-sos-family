@@ -12,7 +12,7 @@ import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 import uk.checkinsos.app.AppContainer
 import uk.checkinsos.app.navigation.CheckInSosRoot
-import uk.checkinsos.app.robots.OlderAdultRobot
+import uk.checkinsos.app.robots.CheckInRobot
 import uk.checkinsos.app.robots.HomeRobot
 
 /**
@@ -21,13 +21,17 @@ import uk.checkinsos.app.robots.HomeRobot
  */
 @Config(qualifiers = "w874dp-h402dp-land")
 class LandscapeFlowTest : FlowTest() {
-    @Test fun olderAdultInLandscape() {
-        home.chooseOlderAdult().assertAssessmentShown().answer("ill", "anxious").submit()
+    @Test fun checkInInLandscape() {
+        home.openCheckIn().assertCheckInShown().answer("ill", "anxious").submit()
             .assertScore(38, familyNotified = true)
     }
 
-    @Test fun familyInLandscape() {
-        home.chooseFamily().assertLovedOnesShown().openStatus("p-2", "Arthur Patel").openTimeline()
+    @Test fun myFamilyInLandscape() {
+        home.openMyFamily().assertPriyaShown().invite().assertCode("7KQ2M-X9D4R")
+    }
+
+    @Test fun lovedOnesInLandscape() {
+        home.openLovedOnes().assertLovedOnesShown().openStatus("p-2", "Arthur Patel").openTimeline()
     }
 }
 
@@ -45,12 +49,12 @@ class RotationTest {
         val container = AppContainer.forTesting()
         val restoration = StateRestorationTester(rule)
         restoration.setContent { CheckInSosRoot(container) }
-        HomeRobot(rule).assertShown().chooseOlderAdult().answer("ill", "anxious")
+        HomeRobot(rule).assertShown().openCheckIn().answer("ill", "anxious")
 
         restoration.emulateSavedInstanceStateRestore()
 
-        OlderAdultRobot(rule).assertAssessmentShown()
-        rule.onNodeWithTag("assessment.physical.ill").assertIsSelected()
-        rule.onNodeWithTag("assessment.mood.anxious").assertIsSelected()
+        CheckInRobot(rule).assertCheckInShown()
+        rule.onNodeWithTag("checkIn.physical.ill").assertIsSelected()
+        rule.onNodeWithTag("checkIn.mood.anxious").assertIsSelected()
     }
 }

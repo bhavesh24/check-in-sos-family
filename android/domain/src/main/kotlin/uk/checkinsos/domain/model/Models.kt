@@ -14,6 +14,12 @@ data class CheckInAnswers(val physical: PhysicalWellbeing, val mood: Mood)
 /** What the server decided about a check-in. [familyNotified] means at least one family member was alerted. */
 data class CheckInResult(val score: Int, val familyNotified: Boolean)
 
+/** Someone who is told if the user may need help, and can see their scores. [id] is the link between them and the user. */
+data class FamilyMember(val id: String, val name: String, val since: Instant)
+
+/** A code that lets one family member follow the user. */
+data class Invite(val code: String, val expiresAt: Instant)
+
 /** One past check-in score, for the family's "last check-in" line and trend chart. */
 data class ScoreRecord(val score: Int, val date: Instant)
 

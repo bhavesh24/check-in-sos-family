@@ -14,7 +14,7 @@ uk.checkinsos.app/
 ├── navigation/     type-safe routes and the NavHost
 ├── designsystem/   reusable composables and theming
 ├── feature/        one package per screen: XScreen + XUiState + XViewModel
-│   ├── home/  olderadult/  family/
+│   ├── home/  aboutme/  family/
 │   └── shared/     cross-flow types and FlowViewModel
 └── previews/       every @Preview (excluded from coverage)
 ```
@@ -26,7 +26,7 @@ uk.checkinsos.app/
 | File | Responsibility |
 |---|---|
 | [`MainActivity.kt`](src/main/java/uk/checkinsos/app/MainActivity.kt) | Entry point. `enableEdgeToEdge()`, then `setContent { CheckInSosRoot(AppContainer.live) }`. |
-| [`AppContainer.kt`](src/main/java/uk/checkinsos/app/AppContainer.kt) | The composition root, and the **only** presentation file that touches `:data`. It wires repositories → use cases → ViewModels through `make…` factories. `AppContainer.live` is one process-wide store on the system clock and zone; `AppContainer.forTesting()` gives fresh mock data, `FixedTimeProvider(FIXED_NOW)` and UTC. |
+| [`AppContainer.kt`](src/main/java/uk/checkinsos/app/AppContainer.kt) | The composition root, and the **only** presentation file that touches `:data`. It wires repositories → use cases → ViewModels through `make…` factories. `AppContainer.live` is one process-wide store on the system clock and zone; `AppContainer.forTesting()` gives fresh mock data, `FixedTimeProvider(FIXED_NOW)`, UTC and the UK region. |
 | [`navigation/Routes.kt`](src/main/java/uk/checkinsos/app/navigation/Routes.kt) | `@Serializable` route objects/classes, one per destination. |
 | [`navigation/AppNavHost.kt`](src/main/java/uk/checkinsos/app/navigation/AppNavHost.kt) | `CheckInSosRoot` (theme + nav host) and `AppNavHost`, which maps each screen's events onto the back stack. |
 
@@ -46,10 +46,10 @@ MainActivity
   ViewModel sends one-off `Event`s; `XScreen` collects them with `EventEffect` and calls its nav callbacks
   (`onSubmitted`, `onSelect`, …), which `AppNavHost` turns into `navigate`, `navigateUp` or
   `popBackStack<Route>(inclusive = false)`.
-- `popBackStack<Routes.Home>` ends a flow.
+- `popBackStack<Routes.Home>` ends a flow. Score takes the place of Check-in (`popUpTo`), so Back goes Home.
 - ViewModels are scoped to their back-stack entry and built with `viewModel { container.makeX(…) }`;
   route arguments come from `entry.toRoute<T>()`.
-- `Routes.forFlow(flow)` gives the first screen of each Home card.
+- `Routes.forCard(card)` gives the first screen of each Home card.
 
 ### Screen pattern
 
@@ -96,7 +96,7 @@ FlowScreen  (Scaffold, imePadding)
 └── bottomBar          (pinned actions; omitted when actions == null)
 ```
 
-The same file holds `MessageText` (large body copy) and `ErrorBanner`.
+The same file holds `BodyText` (normal copy), `MessageText` (large body copy) and `ErrorBanner`.
 
 ---
 
@@ -109,18 +109,22 @@ and `XViewModel.kt`.
 
 | Screen | Package | Hierarchy | Event → navigation |
 |---|---|---|---|
-| Home | [`feature/home`](src/main/java/uk/checkinsos/app/feature/home) | "Are you" heading → 2 × `RoleCard` | `onSelect(flow)` → `navigate(Routes.forFlow(flow))` |
+| Home | [`feature/home`](src/main/java/uk/checkinsos/app/feature/home) | 3 × `RoleCard`, one for each `HomeCard` | `onSelect(card)` → `navigate(Routes.forCard(card))` |
 
-### 3.2 About me (2 steps, teal)
+### 3.2 About me (teal)
 
 ```
-Home ─► Assessment ─► Score ─► (Done) Home
+Home ─► Check-in ─► Score ─► (Done or Back) Home
+                      └────► (Add family) My family
+Home ─► My family ─► Invite
 ```
 
 | Screen | Package | Hierarchy | Use case → navigation |
 |---|---|---|---|
-| Assessment (1/2) | [`olderadult/assessment`](src/main/java/uk/checkinsos/app/feature/olderadult/assessment) | 2 × `ChoiceGrid` of `ChoiceTile` (physical, mood); Submit | `SubmitCheckIn` → `Routes.Score(score, familyNotified)` |
-| Score (2/2) | [`olderadult/score`](src/main/java/uk/checkinsos/app/feature/olderadult/score) | `ScoreRing` (coloured by `ScoreBand`), reassurance and "family notified" `MessageText`s; Done | Done → `popBackStack<Routes.Home>` |
+| Check-in (1/2) | [`aboutme/checkin`](src/main/java/uk/checkinsos/app/feature/aboutme/checkin) | 2 × `ChoiceGrid` of `ChoiceTile` (physical, mood); Submit | `SubmitCheckIn`, with one id per screen → `Routes.Score(score, familyNotified)` in its place |
+| Score (2/2) | [`aboutme/score`](src/main/java/uk/checkinsos/app/feature/aboutme/score) | `ScoreRing` (coloured by `ScoreBand`), a `MessageText` saying who was told, urgent help; Add family, Done | Done → `popBackStack<Routes.Home>`; Add family → `Routes.Family` |
+| My family | [`aboutme/myfamily`](src/main/java/uk/checkinsos/app/feature/aboutme/myfamily) | `GroupedList` of `FamilyMemberRow`; an `AlertDialog` asks before removing | `GetFamily`, `RemoveFamilyMember`; Invite family → `Routes.Invite` |
+| Invite | [`aboutme/invite`](src/main/java/uk/checkinsos/app/feature/aboutme/invite) | The code (spoken one character at a time), when it expires; Share code, Make another code | `CreateInvite`; Share code → the system share sheet, opened by `AppNavHost` |
 
 ### 3.3 Family (purple)
 
@@ -151,9 +155,9 @@ Home ─► LovedOnes ─► Status ─► Timeline
 
 | Purpose | Components |
 |---|---|
-| Layout | `FlowScreen`, `MessageText`, `ErrorBanner` (`FlowScreen.kt`) · `GroupedList` · `TimelineRow` |
+| Layout | `FlowScreen`, `BodyText`, `MessageText`, `ErrorBanner` (`FlowScreen.kt`) · `GroupedList` · `TimelineRow` |
 | Controls | `RoleCard` · `ChoiceTile`, `ChoiceGrid` · `PrimaryButton`, `SecondaryButton` (`Buttons.kt`) |
-| Data display | `ScoreRing` · `ScoreNumeral` · `ScorePill` · `ScoreTrendChart` · `PersonRow` · `InitialsAvatar` |
+| Data display | `ScoreRing` · `ScoreNumeral` · `ScorePill` · `ScoreTrendChart` · `PersonRow` · `FamilyMemberRow` · `InitialsAvatar` |
 | Status | `StepProgress` |
 | Theming | `AppColors`, `Dimens`, `AppTheme`, `CheckInTheme`, `AppFlow`, `FlowTheme` (`Theme.kt`) |
 

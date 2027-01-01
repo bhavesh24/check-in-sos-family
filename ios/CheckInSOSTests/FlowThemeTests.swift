@@ -5,7 +5,7 @@ import Testing
 /// Flow themes (docs/screens.md, "Flow themes"): each screen takes its flow's colours.
 @Suite struct FlowThemeTests {
     @Test func routesBelongToTheirFlow() {
-        #expect([Route.assessment, .score(score: 76, familyNotified: false)].map(\.flow) == [.aboutMe, .aboutMe])
+        #expect([Route.checkIn, .score(score: 76, familyNotified: false), .family, .invite].allSatisfy { $0.flow == .aboutMe })
         #expect([Route.lovedOnes, .status(personId: "p-1"), .timeline(personId: "p-1")].map(\.flow)
             == [.lovedOnes, .lovedOnes, .lovedOnes])
     }

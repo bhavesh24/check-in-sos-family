@@ -1,6 +1,9 @@
 package uk.checkinsos.app.navigation
 
+import android.content.Context
+import android.content.Intent
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavGraphBuilder
@@ -17,8 +20,10 @@ import uk.checkinsos.app.feature.family.lovedones.LovedOnesScreen
 import uk.checkinsos.app.feature.family.status.StatusScreen
 import uk.checkinsos.app.feature.family.timeline.TimelineScreen
 import uk.checkinsos.app.feature.home.HomeScreen
-import uk.checkinsos.app.feature.olderadult.assessment.AssessmentScreen
-import uk.checkinsos.app.feature.olderadult.score.ScoreScreen
+import uk.checkinsos.app.feature.aboutme.checkin.CheckInScreen
+import uk.checkinsos.app.feature.aboutme.invite.InviteScreen
+import uk.checkinsos.app.feature.aboutme.myfamily.MyFamilyScreen
+import uk.checkinsos.app.feature.aboutme.score.ScoreScreen
 
 /** The whole app: theme + navigation. Used by MainActivity and by the UI tests (with a test container). */
 @Composable
@@ -36,22 +41,37 @@ fun AppNavHost(container: AppContainer, navController: NavHostController = remem
     val toLovedOnes: () -> Unit = { navController.popBackStack<Routes.LovedOnes>(inclusive = false) }
     NavHost(navController, startDestination = Routes.Home) {
         composable<Routes.Home> {
-            HomeScreen(viewModel { container.makeHome() }) { navController.navigate(Routes.forFlow(it)) }
+            HomeScreen(viewModel { container.makeHome() }) { navController.navigate(Routes.forCard(it)) }
         }
 
         // About me
-        themed<Routes.Assessment>(AppFlow.ABOUT_ME) {
-            AssessmentScreen(
-                viewModel { container.makeAssessment() },
+        themed<Routes.CheckIn>(AppFlow.ABOUT_ME) {
+            CheckInScreen(
+                viewModel { container.makeCheckIn() },
                 onBack = back,
-                onSubmitted = { navController.navigate(Routes.Score(it.score, it.familyNotified)) },
+                // Score takes the place of Check-in, so Back goes Home.
+                onSubmitted = {
+                    navController.navigate(Routes.Score(it.score, it.familyNotified)) {
+                        popUpTo<Routes.CheckIn> { inclusive = true }
+                    }
+                },
             )
         }
         themed<Routes.Score>(AppFlow.ABOUT_ME) { entry ->
             val route = entry.toRoute<Routes.Score>()
-            ScoreScreen(viewModel { container.makeScore(route.score, route.familyNotified) }, onBack = back) {
-                navController.popBackStack<Routes.Home>(inclusive = false)
-            }
+            ScoreScreen(
+                viewModel { container.makeScore(route.score, route.familyNotified) },
+                onBack = back,
+                onAddFamily = { navController.navigate(Routes.Family) },
+                onDone = { navController.popBackStack<Routes.Home>(inclusive = false) },
+            )
+        }
+        themed<Routes.Family>(AppFlow.ABOUT_ME) {
+            MyFamilyScreen(viewModel { container.makeMyFamily() }, onBack = back) { navController.navigate(Routes.Invite) }
+        }
+        themed<Routes.Invite>(AppFlow.ABOUT_ME) {
+            val context = LocalContext.current
+            InviteScreen(viewModel { container.makeInvite() }, onBack = back, onShare = context::shareText)
         }
 
         // Loved ones
@@ -74,6 +94,12 @@ fun AppNavHost(container: AppContainer, navController: NavHostController = remem
             TimelineScreen(viewModel { container.makeTimeline(id) }, onBack = back, onUnlinked = toLovedOnes)
         }
     }
+}
+
+/** Opens the system share sheet. */
+private fun Context.shareText(text: String) {
+    val send = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text)
+    startActivity(Intent.createChooser(send, null))
 }
 
 /** A destination in the colours of [flow] (docs/screens.md, "Flow themes"). */

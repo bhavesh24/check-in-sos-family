@@ -11,7 +11,7 @@ CheckInSOS/
 ├── App/            entry point, composition root, router
 ├── DesignSystem/   reusable components and theming
 ├── Features/       one folder per screen: XView + XViewModel
-│   ├── Home/  OlderAdult/  Family/
+│   ├── Home/  AboutMe/  Family/
 │   └── Shared/     cross-flow types
 └── Previews/       every #Preview (excluded from coverage)
 ```
@@ -23,7 +23,7 @@ CheckInSOS/
 | File | Responsibility |
 |---|---|
 | [`App/CheckInSOSApp.swift`](App/CheckInSOSApp.swift) | `@main`. Builds the `AppContainer` from the launch arguments. With `-ui-testing` it also turns off animations. |
-| [`App/AppContainer.swift`](App/AppContainer.swift) | The composition root, and the **only** presentation file that imports `Data`. It wires repositories → use cases → ViewModels through `make…` factories. `-ui-testing` gives fresh mock data, `FixedTimeProvider(fixedNow)` and UTC. |
+| [`App/AppContainer.swift`](App/AppContainer.swift) | The composition root, and the **only** presentation file that imports `Data`. It wires repositories → use cases → ViewModels through `make…` factories. `-ui-testing` gives fresh mock data, `FixedTimeProvider(fixedNow)`, UTC and the UK region. |
 | [`App/AppRouter.swift`](App/AppRouter.swift) | `Route` (one case per pushed screen), `AppRouter` (owns the `[Route]` path) and `RootView` (maps routes onto screens). |
 
 ```
@@ -39,7 +39,8 @@ CheckInSOSApp
 ### Navigation model
 
 - ViewModels **never** see the router. They report outcomes through closures (`onSubmitted`, `onSelect`,
-  `onDone`, …), and `RootView.screen(_:)` maps each one onto `push` or `popToRoot`.
+  `onDone`, …), and `RootView.screen(_:)` maps each one onto `push`, `replaceTop` (Score takes the place of Check-in, so Back goes Home),
+  `popToLovedOnes` or `popToRoot`.
 - `Route.flow` says which `AppFlow` a screen belongs to, and so which colours it uses.
 
 ### Screen pattern
@@ -84,18 +85,22 @@ FlowScreen
 
 | Screen | Files | Hierarchy | Outcome |
 |---|---|---|---|
-| Home | [`HomeView`](Features/Home/HomeView.swift) · [`HomeViewModel`](Features/Home/HomeViewModel.swift) | "Are you" header → 2 × `RoleCard` | `onSelect(flow)` → push `AppRouter.route(for:)` |
+| Home | [`HomeView`](Features/Home/HomeView.swift) · [`HomeViewModel`](Features/Home/HomeViewModel.swift) | 3 × `RoleCard`, one for each `HomeCard` | `onSelect(card)` → push `AppRouter.route(for:)` |
 
-### 3.2 About me (2 steps, teal)
+### 3.2 About me (teal)
 
 ```
-Home ─► Assessment ─► Score ─► (Done) Home
+Home ─► Check-in ─► Score ─► (Done or Back) Home
+                      └────► (Add family) My family
+Home ─► My family ─► Invite
 ```
 
 | Screen | Files | Hierarchy | Use case → outcome |
 |---|---|---|---|
-| Assessment (1/2) | [`AssessmentView`](Features/OlderAdult/Assessment/AssessmentView.swift) · [`AssessmentViewModel`](Features/OlderAdult/Assessment/AssessmentViewModel.swift) | 2 × `ChoiceGrid` of `ChoiceTile` (physical, mood) | `SubmitCheckIn` → push `.score` |
-| Score (2/2) | [`ScoreView`](Features/OlderAdult/Score/ScoreView.swift) · [`ScoreViewModel`](Features/OlderAdult/Score/ScoreViewModel.swift) | `ScoreRing` (coloured by `ScoreBand`), reassurance and "family notified" `MessageText`s | Done → pop to root |
+| Check-in (1/2) | [`CheckInView`](Features/AboutMe/CheckIn/CheckInView.swift) · [`CheckInViewModel`](Features/AboutMe/CheckIn/CheckInViewModel.swift) | 2 × `ChoiceGrid` of `ChoiceTile` (physical, mood) | `SubmitCheckIn`, with one id per screen → `.score` in its place |
+| Score (2/2) | [`ScoreView`](Features/AboutMe/Score/ScoreView.swift) · [`ScoreViewModel`](Features/AboutMe/Score/ScoreViewModel.swift) | `ScoreRing` (coloured by `ScoreBand`), a `MessageText` saying who was told, urgent help | Done → pop to root; Add family → push `.family` |
+| My family | [`MyFamilyView`](Features/AboutMe/MyFamily/MyFamilyView.swift) · [`MyFamilyViewModel`](Features/AboutMe/MyFamily/MyFamilyViewModel.swift) | `GroupedList` of `FamilyMemberRow`; an alert asks before removing | `GetFamily`, `RemoveFamilyMember`; push `.invite` |
+| Invite | [`InviteView`](Features/AboutMe/Invite/InviteView.swift) · [`InviteViewModel`](Features/AboutMe/Invite/InviteViewModel.swift) | The code (spoken one character at a time), when it expires, `ShareLink` | `CreateInvite` |
 
 ### 3.3 Family (purple)
 
@@ -125,9 +130,9 @@ Home ─► LovedOnes ─► Status ─► Timeline
 
 | Purpose | Components |
 |---|---|
-| Layout | [`FlowScreen`, `MessageText`](DesignSystem/FlowScreen.swift) · [`GroupedList`](DesignSystem/GroupedList.swift) · [`TimelineRow`, `AdaptiveStack`](DesignSystem/TimelineRow.swift) |
+| Layout | [`FlowScreen`, `BodyText`, `MessageText`](DesignSystem/FlowScreen.swift) · [`GroupedList`](DesignSystem/GroupedList.swift) · [`TimelineRow`, `AdaptiveStack`](DesignSystem/TimelineRow.swift) |
 | Controls | [`RoleCard`](DesignSystem/RoleCard.swift) · [`ChoiceTile`, `ChoiceGrid`](DesignSystem/ChoiceTile.swift) · [`.primary` / `.secondary` button styles](DesignSystem/Buttons.swift) · [`withBackButton()`](DesignSystem/BackNavigation.swift) |
-| Data display | [`ScoreRing`](DesignSystem/ScoreRing.swift) · [`ScoreNumeral`](DesignSystem/ScoreNumeral.swift) · [`ScorePill`](DesignSystem/ScorePill.swift) · [`ScoreTrendChart`](DesignSystem/ScoreTrendChart.swift) · [`PersonRow`](DesignSystem/PersonRow.swift) · [`InitialsAvatar`](DesignSystem/InitialsAvatar.swift) |
+| Data display | [`ScoreRing`](DesignSystem/ScoreRing.swift) · [`ScoreNumeral`](DesignSystem/ScoreNumeral.swift) · [`ScorePill`](DesignSystem/ScorePill.swift) · [`ScoreTrendChart`](DesignSystem/ScoreTrendChart.swift) · [`PersonRow`](DesignSystem/PersonRow.swift) · [`FamilyMemberRow`](DesignSystem/FamilyMemberRow.swift) · [`InitialsAvatar`](DesignSystem/InitialsAvatar.swift) |
 | Status | [`StepProgress`](DesignSystem/StepProgress.swift) · [`ErrorBanner`](DesignSystem/ErrorBanner.swift) |
 | Theming | [`Theme`, `AppFlow`, `FlowTheme`, `HexPair`](DesignSystem/Theme.swift) |
 

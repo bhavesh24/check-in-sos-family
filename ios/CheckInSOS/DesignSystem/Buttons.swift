@@ -24,6 +24,7 @@ struct PrimaryButtonStyle: ButtonStyle {
 /// Full-width outlined button for the secondary choice.
 struct SecondaryButtonStyle: ButtonStyle {
     @Environment(\.flowTheme) private var theme
+    @Environment(\.isEnabled) private var isEnabled
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .font(.headline)
@@ -31,9 +32,11 @@ struct SecondaryButtonStyle: ButtonStyle {
             .padding(.horizontal, Theme.spacing)
             .padding(.vertical, 12)
             .frame(maxWidth: .infinity, minHeight: Theme.primaryButtonHeight)
-            .foregroundStyle(theme.primary)
-            .background(theme.surfaceTint, in: RoundedRectangle(cornerRadius: Theme.cornerRadius))
-            .overlay(RoundedRectangle(cornerRadius: Theme.cornerRadius).stroke(theme.primary, lineWidth: 2))
+            .foregroundStyle(isEnabled ? theme.primary : Theme.disabledText)
+            .background(isEnabled ? theme.surfaceTint : Theme.disabledBackground,
+                        in: RoundedRectangle(cornerRadius: Theme.cornerRadius))
+            .overlay(RoundedRectangle(cornerRadius: Theme.cornerRadius)
+                .stroke(isEnabled ? theme.primary : Theme.disabledText, lineWidth: 2))
             .opacity(configuration.isPressed ? 0.85 : 1)
             .contentShape(RoundedRectangle(cornerRadius: Theme.cornerRadius))
             .sensoryFeedback(.impact(weight: .light), trigger: configuration.isPressed) { _, pressed in pressed }

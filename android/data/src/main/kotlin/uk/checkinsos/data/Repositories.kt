@@ -2,11 +2,15 @@ package uk.checkinsos.data
 
 import uk.checkinsos.domain.model.CheckInAnswers
 import uk.checkinsos.domain.model.CheckInResult
+import uk.checkinsos.domain.model.FamilyMember
+import uk.checkinsos.domain.model.Invite
 import uk.checkinsos.domain.model.LovedOne
 import uk.checkinsos.domain.model.LovedOneStatus
 import uk.checkinsos.domain.model.TimelineEvent
 import uk.checkinsos.domain.repository.CheckInRepository
+import uk.checkinsos.domain.repository.FamilyRepository
 import uk.checkinsos.domain.repository.LovedOneRepository
+import java.util.UUID
 
 class LovedOneRepositoryImpl(private val source: MockDataSource) : LovedOneRepository {
     override suspend fun lovedOnes(): List<LovedOne> = source.lovedOnes()
@@ -15,5 +19,11 @@ class LovedOneRepositoryImpl(private val source: MockDataSource) : LovedOneRepos
 }
 
 class CheckInRepositoryImpl(private val source: MockDataSource) : CheckInRepository {
-    override suspend fun submit(answers: CheckInAnswers): CheckInResult = source.submit(answers)
+    override suspend fun submit(id: UUID, answers: CheckInAnswers): CheckInResult = source.submit(id, answers)
+}
+
+class FamilyRepositoryImpl(private val source: MockDataSource) : FamilyRepository {
+    override suspend fun family(): List<FamilyMember> = source.family()
+    override suspend fun remove(linkId: String) = source.remove(linkId)
+    override suspend fun createInvite(): Invite = source.createInvite()
 }

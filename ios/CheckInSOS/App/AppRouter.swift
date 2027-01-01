@@ -4,8 +4,10 @@ import SwiftUI
 /// Every pushed screen. Home is the NavigationStack root.
 enum Route: Hashable {
     // About me
-    case assessment
+    case checkIn
     case score(score: Int, familyNotified: Bool)
+    case family
+    case invite
     // Loved ones
     case lovedOnes
     case status(personId: String)
@@ -16,7 +18,7 @@ extension Route {
     /// The flow this screen belongs to; the screen takes its colours.
     var flow: AppFlow {
         switch self {
-        case .assessment, .score: .aboutMe
+        case .checkIn, .score, .family, .invite: .aboutMe
         case .lovedOnes, .status, .timeline: .lovedOnes
         }
     }
@@ -29,15 +31,18 @@ final class AppRouter {
     var path: [Route] = []
 
     func push(_ route: Route) { path.append(route) }
+    /// Puts `route` in place of the current screen, so Back skips it.
+    func replaceTop(with route: Route) { path = path.dropLast() + [route] }
     func popToRoot() { path.removeAll() }
     /// Back to the Loved ones list, if it is still open.
     func popToLovedOnes() {
         if let index = path.lastIndex(of: .lovedOnes) { path.removeSubrange((index + 1)...) }
     }
 
-    static func route(for flow: AppFlow) -> Route {
-        switch flow {
-        case .aboutMe: .assessment
+    static func route(for card: HomeCard) -> Route {
+        switch card {
+        case .checkIn: .checkIn
+        case .family: .family
         case .lovedOnes: .lovedOnes
         }
     }
@@ -63,12 +68,17 @@ struct RootView: View {
     private func screen(_ route: Route) -> some View {
         let router = router
         switch route {
-        case .assessment:
-            AssessmentView(viewModel: container.makeAssessment(
-                onSubmitted: { router.push(.score(score: $0.score, familyNotified: $0.familyNotified)) }))
+        case .checkIn:
+            CheckInView(viewModel: container.makeCheckIn(
+                onSubmitted: { router.replaceTop(with: .score(score: $0.score, familyNotified: $0.familyNotified)) }))
         case let .score(score, familyNotified):
             ScoreView(viewModel: container.makeScore(score: score, familyNotified: familyNotified,
+                                                     onAddFamily: { router.push(.family) },
                                                      onDone: router.popToRoot))
+        case .family:
+            MyFamilyView(viewModel: container.makeMyFamily { router.push(.invite) })
+        case .invite:
+            InviteView(viewModel: container.makeInvite())
 
         case .lovedOnes:
             LovedOnesView(viewModel: container.makeLovedOnes { router.push(.status(personId: $0)) })

@@ -50,6 +50,10 @@ object DisplayText {
         }
     }
 
+    /** "1 Jan 2026". */
+    fun day(date: Instant, zone: ZoneId): String =
+        DateTimeFormatter.ofPattern("d MMM yyyy", Locale.UK).withZone(zone).format(date)
+
     /** "Margaret Wilson" → "MW"; a single name gives one letter. */
     fun initials(name: String): String {
         val parts = name.split(' ').filter { it.isNotEmpty() }
@@ -59,7 +63,7 @@ object DisplayText {
     }
 }
 
-/** `VERY_SICK` → `verySick`, matching the shared test IDs (e.g. `assessment.physical.verySick`). */
+/** `VERY_SICK` → `verySick`, matching the shared test IDs (e.g. `checkIn.physical.verySick`). */
 val Enum<*>.camelName: String
     get() = name.lowercase().split('_').mapIndexed { i, part ->
         if (i == 0) part else part.replaceFirstChar(Char::uppercase)

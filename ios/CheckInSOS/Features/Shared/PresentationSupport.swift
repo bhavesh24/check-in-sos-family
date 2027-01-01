@@ -30,16 +30,24 @@ enum DisplayText {
     static func checkIn(_ date: Date, now: Date, timeZone: TimeZone) -> String {
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = timeZone
-        let formatter = DateFormatter()
-        formatter.locale = Locale(identifier: "en_GB_POSIX")
-        formatter.timeZone = timeZone
-        formatter.dateFormat = "HH:mm"
-        let time = formatter.string(from: date)
+        let time = formatter("HH:mm", timeZone).string(from: date)
         if calendar.isDate(date, inSameDayAs: now) { return "Today, \(time)" }
         if let yesterday = calendar.date(byAdding: .day, value: -1, to: now),
            calendar.isDate(date, inSameDayAs: yesterday) { return "Yesterday, \(time)" }
-        formatter.dateFormat = "d MMM, HH:mm"
-        return formatter.string(from: date)
+        return formatter("d MMM, HH:mm", timeZone).string(from: date)
+    }
+
+    /// "1 Jan 2026".
+    static func day(_ date: Date, timeZone: TimeZone) -> String {
+        formatter("d MMM yyyy", timeZone).string(from: date)
+    }
+
+    private static func formatter(_ format: String, _ timeZone: TimeZone) -> DateFormatter {
+        let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: "en_GB_POSIX")
+        formatter.timeZone = timeZone
+        formatter.dateFormat = format
+        return formatter
     }
 
     /// "Margaret Wilson" → "MW"; a single name gives one letter.

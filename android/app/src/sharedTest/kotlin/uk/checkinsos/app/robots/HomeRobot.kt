@@ -5,10 +5,11 @@ import androidx.compose.ui.test.junit4.ComposeTestRule
 class HomeRobot(rule: ComposeTestRule) : Robot(rule) {
     fun assertShown() = apply {
         assertTitle("Home")
-        listOf("olderAdult", "family").forEach { waitFor("home.role.$it") }
+        listOf("checkIn", "family", "lovedOnes").forEach { waitFor("home.$it") }
         assertMissing("nav.back")
     }
 
-    fun chooseOlderAdult() = OlderAdultRobot(rule).also { tap("home.role.olderAdult") }
-    fun chooseFamily() = FamilyRobot(rule).also { tap("home.role.family") }
+    fun openCheckIn() = CheckInRobot(rule).also { tap("home.checkIn") }
+    fun openLovedOnes() = FamilyRobot(rule).also { tap("home.lovedOnes") }
+    fun openMyFamily() = MyFamilyRobot(rule).also { tap("home.family") }
 }

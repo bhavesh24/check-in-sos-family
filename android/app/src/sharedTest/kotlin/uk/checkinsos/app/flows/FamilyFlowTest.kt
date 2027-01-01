@@ -4,7 +4,7 @@ import org.junit.Test
 
 class FamilyFlowTest : FlowTest() {
     @Test fun statusShowsScoreAndCheckIns() {
-        home.chooseFamily()
+        home.openLovedOnes()
             .assertLovedOnesShown()
             .openStatus("p-1", "Margaret Wilson")
             .assertStatus("Score 76 out of 100")
@@ -12,7 +12,7 @@ class FamilyFlowTest : FlowTest() {
     }
 
     @Test fun timelineShowsEventsInOrder() {
-        home.chooseFamily()
+        home.openLovedOnes()
             .openStatus("p-2", "Arthur Patel")
             .assertStatus("Score 38 out of 100")
             .openTimeline()
@@ -35,7 +35,7 @@ class FamilyFlowTest : FlowTest() {
     }
 
     @Test fun personWhoNeverCheckedInHasAMissedCheckIn() {
-        home.chooseFamily()
+        home.openLovedOnes()
             .openStatus("p-3", "Edith Clarke")
             .assertStatus("No score yet")
             .assertCheckIns("No check-in yet", null)

@@ -6,8 +6,31 @@ import Testing
     @Test func sendsTheAnswersAndReturnsWhatTheServerDecided() async throws {
         let store = FakeStore(result: CheckInResult(score: 38, familyNotified: true))
         let answers = CheckInAnswers(physical: .ill, mood: .anxious)
-        #expect(try await SubmitCheckIn(checkIns: store)(answers) == CheckInResult(score: 38, familyNotified: true))
+        let id = UUID()
+        #expect(try await SubmitCheckIn(checkIns: store)(answers, id: id) == CheckInResult(score: 38, familyNotified: true))
         #expect(await store.submitted == [answers])
+        #expect(await store.submittedIds == [id])
+    }
+}
+
+@Suite struct FamilyUseCaseTests {
+    let store = FakeStore(members: [
+        FamilyMember(id: "l-1", name: "Priya Shah", since: t0), FamilyMember(id: "l-2", name: "Leo Taylor", since: t0),
+    ])
+
+    @Test func removesOnlyThatPerson() async throws {
+        try await RemoveFamilyMember(family: store)(linkId: "l-1")
+        #expect(try await GetFamily(family: store)().map(\.id) == ["l-2"])
+    }
+
+    @Test func someoneAlreadyRemovedCountsAsRemoved() async throws {
+        try await RemoveFamilyMember(family: store)(linkId: "gone")
+        await #expect(throws: DomainError.offline) { try await RemoveFamilyMember(family: store)(linkId: "offline") }
+        #expect(try await GetFamily(family: store)().count == 2)
+    }
+
+    @Test func createsAnInvite() async throws {
+        #expect(try await CreateInvite(family: store)() == Invite(code: "7KQ2M-X9D4R", expiresAt: t0))
     }
 }
 

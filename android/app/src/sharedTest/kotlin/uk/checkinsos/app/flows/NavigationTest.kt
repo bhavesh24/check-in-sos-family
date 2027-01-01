@@ -3,25 +3,37 @@ package uk.checkinsos.app.flows
 import org.junit.Test
 import uk.checkinsos.app.robots.FamilyRobot
 import uk.checkinsos.app.robots.HomeRobot
-import uk.checkinsos.app.robots.OlderAdultRobot
+import uk.checkinsos.app.robots.MyFamilyRobot
 
 /** Back works from every screen (up button and system back), and the step indicator follows it. */
 class NavigationTest : FlowTest() {
-    @Test fun backFromOlderAdultScreens() {
-        val robot = home.chooseOlderAdult().answer("good", "happy").submit()
-        robot.back(::OlderAdultRobot).assertAssessmentShown()
+    @Test fun backFromCheckInScreens() {
+        val robot = home.openCheckIn().answer("good", "happy").submit()
+        robot.back(::HomeRobot).assertShown() // not to the answers
+        home.openCheckIn().assertCheckInShown().back(::HomeRobot).assertShown()
+    }
+
+    @Test fun systemBackFromScoreGoesHome() {
+        home.openCheckIn().answer("good", "happy").submit()
+        systemBack()
+        HomeRobot(rule).assertShown()
+    }
+
+    @Test fun backFromMyFamilyScreens() {
+        val robot = home.openMyFamily().invite().assertCode("7KQ2M-X9D4R")
+        robot.back(::MyFamilyRobot).assertPriyaShown()
         robot.back(::HomeRobot).assertShown()
     }
 
     @Test fun backFromFamilyScreens() {
-        val robot = home.chooseFamily().openStatus("p-1", "Margaret Wilson").openTimeline()
+        val robot = home.openLovedOnes().openStatus("p-1", "Margaret Wilson").openTimeline()
         robot.back(::FamilyRobot).assertTitle("Margaret Wilson")
         robot.back(::FamilyRobot).assertLovedOnesShown()
         robot.back(::HomeRobot).assertShown()
     }
 
     @Test fun systemBackPopsScreens() {
-        val robot = home.chooseFamily().openStatus("p-2", "Arthur Patel").openTimeline()
+        val robot = home.openLovedOnes().openStatus("p-2", "Arthur Patel").openTimeline()
         systemBack()
         robot.assertTitle("Arthur Patel")
         systemBack()

@@ -15,36 +15,52 @@ final class AppContainer {
 
     private let lovedOnes: any LovedOneRepository
     private let checkIns: any CheckInRepository
+    private let family: any FamilyRepository
+    /// The phone's region, such as "GB". Decides which urgent help numbers Score mentions.
+    private let region: String?
 
-    init(source: MockDataSource, time: any TimeProvider, timeZone: TimeZone) {
+    init(source: MockDataSource, time: any TimeProvider, timeZone: TimeZone, region: String?) {
+        self.region = region
         self.time = time
         self.timeZone = timeZone
         lovedOnes = LovedOneRepositoryImpl(source: source)
         checkIns = CheckInRepositoryImpl(source: source)
+        family = FamilyRepositoryImpl(source: source)
     }
 
-    /// `-ui-testing`: fresh mock data, the fixed clock and UTC times so tests are deterministic.
+    /// `-ui-testing`: fresh mock data, the fixed clock, UTC times and the UK region, so tests are deterministic.
     static func make(arguments: [String]) -> AppContainer {
         if arguments.contains(uiTestingArgument) {
             let now = MockFixtures.fixedNow
             return AppContainer(source: MockDataSource(now: now, offlineFirstTry: arguments.contains(offlineFirstTryArgument)),
-                                time: FixedTimeProvider(now), timeZone: TimeZone(identifier: "UTC")!)
+                                time: FixedTimeProvider(now), timeZone: TimeZone(identifier: "UTC")!, region: "GB")
         }
-        return AppContainer(source: MockDataSource(now: Date()), time: SystemTimeProvider(), timeZone: .current)
+        return AppContainer(source: MockDataSource(now: Date()), time: SystemTimeProvider(), timeZone: .current,
+                            region: Locale.current.region?.identifier)
     }
 
     // MARK: ViewModels
 
-    func makeHome(onSelect: @escaping (AppFlow) -> Void) -> HomeViewModel {
+    func makeHome(onSelect: @escaping (HomeCard) -> Void) -> HomeViewModel {
         HomeViewModel(onSelect: onSelect)
     }
 
-    func makeAssessment(onSubmitted: @escaping (CheckInResult) -> Void) -> AssessmentViewModel {
-        AssessmentViewModel(submitCheckIn: SubmitCheckIn(checkIns: checkIns), onSubmitted: onSubmitted)
+    func makeCheckIn(onSubmitted: @escaping (CheckInResult) -> Void) -> CheckInViewModel {
+        CheckInViewModel(submitCheckIn: SubmitCheckIn(checkIns: checkIns), onSubmitted: onSubmitted)
     }
 
-    func makeScore(score: Int, familyNotified: Bool, onDone: @escaping () -> Void) -> ScoreViewModel {
-        ScoreViewModel(score: score, familyNotified: familyNotified, onDone: onDone)
+    func makeScore(score: Int, familyNotified: Bool, onAddFamily: @escaping () -> Void,
+                   onDone: @escaping () -> Void) -> ScoreViewModel {
+        ScoreViewModel(score: score, familyNotified: familyNotified, region: region, onAddFamily: onAddFamily, onDone: onDone)
+    }
+
+    func makeMyFamily(onInvite: @escaping () -> Void) -> MyFamilyViewModel {
+        MyFamilyViewModel(getFamily: GetFamily(family: family), removeFamilyMember: RemoveFamilyMember(family: family),
+                          timeZone: timeZone, onInvite: onInvite)
+    }
+
+    func makeInvite() -> InviteViewModel {
+        InviteViewModel(createInvite: CreateInvite(family: family), time: time, timeZone: timeZone)
     }
 
     func makeLovedOnes(onSelect: @escaping (String) -> Void) -> LovedOnesViewModel {

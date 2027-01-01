@@ -54,12 +54,41 @@ import Domain
     }
 
     @Test func onlyALowCheckInTellsTheFamily() async throws {
-        #expect(try await checkIns.submit(CheckInAnswers(physical: .good, mood: .pleasant))
+        #expect(try await checkIns.submit(CheckInAnswers(physical: .good, mood: .pleasant), id: UUID())
             == CheckInResult(score: 76, familyNotified: false))
-        #expect(try await checkIns.submit(CheckInAnswers(physical: .ill, mood: .happy))
+        #expect(try await checkIns.submit(CheckInAnswers(physical: .ill, mood: .happy), id: UUID())
             == CheckInResult(score: 70, familyNotified: false))
-        #expect(try await checkIns.submit(CheckInAnswers(physical: .ill, mood: .anxious))
+        #expect(try await checkIns.submit(CheckInAnswers(physical: .ill, mood: .anxious), id: UUID())
             == CheckInResult(score: 38, familyNotified: true))
+    }
+
+    @Test func nobodyIsToldWithoutFamily() async throws {
+        let source = MockDataSource()
+        try await FamilyRepositoryImpl(source: source).remove(linkId: "l-1")
+        #expect(try await CheckInRepositoryImpl(source: source).submit(CheckInAnswers(physical: .ill, mood: .anxious), id: UUID())
+            == CheckInResult(score: 38, familyNotified: false))
+    }
+
+    @Test func sendingTheSameCheckInAgainGivesTheFirstResult() async throws {
+        let id = UUID()
+        let first = try await checkIns.submit(CheckInAnswers(physical: .ill, mood: .anxious), id: id)
+        #expect(try await checkIns.submit(CheckInAnswers(physical: .fine, mood: .happy), id: id) == first)
+        #expect(try await checkIns.submit(CheckInAnswers(physical: .fine, mood: .happy), id: UUID()).score == 100)
+    }
+
+    @Test func familyMatchesTheSpecAndCanBeRemoved() async throws {
+        let family = FamilyRepositoryImpl(source: MockDataSource())
+        #expect(try await family.family() == [FamilyMember(id: "l-1", name: "Priya Shah", since: ago(14 * 1440))]) // 1 Jan 2026
+        await #expect(throws: DomainError.notFound("x")) { try await family.remove(linkId: "x") }
+        try await family.remove(linkId: "l-1")
+        #expect(try await family.family().isEmpty)
+    }
+
+    @Test func invitesLastAWeekAndAnotherOneIsDifferent() async throws {
+        let family = FamilyRepositoryImpl(source: MockDataSource())
+        let expiry = ago(-7 * 1440) // 22 Jan, 09:00
+        #expect(try await family.createInvite() == Invite(code: "7KQ2M-X9D4R", expiresAt: expiry))
+        #expect(try await family.createInvite() == Invite(code: "3FHT8-W6PZN", expiresAt: expiry))
     }
 }
 
@@ -68,15 +97,22 @@ import Domain
         let source = MockDataSource(offlineFirstTry: true)
         let lovedOnes = LovedOneRepositoryImpl(source: source)
         let checkIns = CheckInRepositoryImpl(source: source)
+        let family = FamilyRepositoryImpl(source: source)
         let answers = CheckInAnswers(physical: .good, mood: .pleasant)
         await #expect(throws: DomainError.offline) { try await lovedOnes.lovedOnes() }
         await #expect(throws: DomainError.offline) { try await lovedOnes.status(personId: "p-1") }
         await #expect(throws: DomainError.offline) { try await lovedOnes.timeline(personId: "p-1") }
-        await #expect(throws: DomainError.offline) { try await checkIns.submit(answers) }
+        await #expect(throws: DomainError.offline) { try await checkIns.submit(answers, id: UUID()) }
+        await #expect(throws: DomainError.offline) { try await family.family() }
+        await #expect(throws: DomainError.offline) { try await family.remove(linkId: "l-1") }
+        await #expect(throws: DomainError.offline) { try await family.createInvite() }
 
         #expect(try await lovedOnes.lovedOnes().count == 3)
         #expect(try await lovedOnes.status(personId: "p-1").recentScores.count == 7)
         #expect(try await lovedOnes.timeline(personId: "p-1").count == 8)
-        #expect(try await checkIns.submit(answers).score == 76)
+        #expect(try await checkIns.submit(answers, id: UUID()).score == 76)
+        #expect(try await family.family().count == 1)
+        #expect(try await family.createInvite().code == "7KQ2M-X9D4R")
+        try await family.remove(linkId: "l-1")
     }
 }

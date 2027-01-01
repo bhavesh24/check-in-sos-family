@@ -41,6 +41,13 @@ All entities are `Sendable` value types in [`Sources/Domain/Entities`](Sources/D
 | `LovedOne` | `id`, `name`, `lastCheckIn: ScoreRecord?` | Someone the user follows. `nil` = never checked in. |
 | `LovedOneStatus` | `lovedOne`, `recentScores` | What Current status shows. Scores are the last few, oldest first. |
 
+### Family — [`Family.swift`](Sources/Domain/Entities/Family.swift)
+
+| Type | Fields | Notes |
+|---|---|---|
+| `FamilyMember` | `id`, `name`, `since` | Someone who is told about the user. `id` is the link between them. |
+| `Invite` | `code`, `expiresAt` | A single-use code that lets one family member follow the user. |
+
 ### Check-in — [`CheckIn.swift`](Sources/Domain/Entities/CheckIn.swift)
 
 | Type | Values |
@@ -94,7 +101,8 @@ every method is `async throws`.
 | Protocol | Operations |
 |---|---|
 | `LovedOneRepository` | `lovedOnes()`, `status(personId:)`, `timeline(personId:)` |
-| `CheckInRepository` | `submit(answers)` |
+| `CheckInRepository` | `submit(answers, id:)` |
+| `FamilyRepository` | `family()`, `remove(linkId:)`, `createInvite()` |
 
 ---
 
@@ -102,11 +110,14 @@ every method is `async throws`.
 
 One action each, invoked with `callAsFunction`, in [`Sources/Domain/UseCases`](Sources/Domain/UseCases).
 
-In [`CheckInUseCases.swift`](Sources/Domain/UseCases/CheckInUseCases.swift) and [`LovedOneUseCases.swift`](Sources/Domain/UseCases/LovedOneUseCases.swift):
+In [`CheckInUseCases.swift`](Sources/Domain/UseCases/CheckInUseCases.swift), [`FamilyUseCases.swift`](Sources/Domain/UseCases/FamilyUseCases.swift) and [`LovedOneUseCases.swift`](Sources/Domain/UseCases/LovedOneUseCases.swift):
 
 | Use case | Behaviour |
 |---|---|
-| `SubmitCheckIn` | Sends the two answers; returns the score and whether family were alerted |
+| `SubmitCheckIn` | Sends the two answers; returns the score and whether family were alerted. The same `id` gives the first result again |
+| `GetFamily` | Who is told if the user may need help, longest-standing first |
+| `RemoveFamilyMember` | Stops sharing with someone. Already removed counts as removed |
+| `CreateInvite` | Makes a new code. Earlier ones still work |
 | `GetLovedOnes` | Everyone the user follows |
 | `GetLovedOneStatus` | One loved one with their recent scores |
 | `GetTimeline` | Events, oldest first. Events at the same time keep their order, so a check-in comes before its alert |
@@ -119,9 +130,9 @@ In [`Sources/Data`](Sources/Data).
 
 | File | Role |
 |---|---|
-| [`MockDataSource.swift`](Sources/Data/MockDataSource.swift) | An `actor` that stands in for the server, built from `MockFixtures`. Every score below 70 gets an alert at the same time. Throws `DomainError.notFound` for unknown IDs. A check-in is scored but not kept yet. `offlineFirstTry` makes each kind of request fail once, for UI tests. |
+| [`MockDataSource.swift`](Sources/Data/MockDataSource.swift) | An `actor` that stands in for the server, built from `MockFixtures`. Every score below 70 gets an alert at the same time. Throws `DomainError.notFound` for unknown IDs. Alerts are only reported while there is family. A check-in's result is kept by its id, but it isn't added to any history yet. `offlineFirstTry` makes each kind of request fail once, for UI tests. |
 | [`ScoreCalculator.swift`](Sources/Data/ScoreCalculator.swift) | **Placeholder formula**, used only by the mock data. Physical points (fine 50, good 38, ill 20, very sick 5) + mood points (happy 50, pleasant 38, anxious 18, depressed 5). Good+Pleasant = 76, Ill+Anxious = 38. |
-| [`Repositories.swift`](Sources/Data/Repositories.swift) | `LovedOneRepositoryImpl`, `CheckInRepositoryImpl`: thin structs that pass calls on to the data source. |
+| [`Repositories.swift`](Sources/Data/Repositories.swift) | `LovedOneRepositoryImpl`, `CheckInRepositoryImpl`, `FamilyRepositoryImpl`: thin structs that pass calls on to the data source. |
 | [`MockFixtures.swift`](Sources/Data/MockFixtures.swift) | Seed data shared with Android and `docs/screens.md`. |
 
 ### Seed data
@@ -132,6 +143,7 @@ In [`Sources/Data`](Sources/Data).
 | `p-2` | Arthur Patel | 74, 71, 66, 60, 52, 45, 38 | 06:00 |
 | `p-3` | Edith Clarke | none; missed check-in alert today at 03:00 | — |
 
+- Family: `l-1` Priya Shah, since 1 Jan 2026. Invite codes: `7KQ2M-X9D4R`, then `3FHT8-W6PZN`, each lasting a week.
 - `fixedNow` = 2026-01-15T09:00:00Z. `MockDataSource(now:)` places all seed times relative to `now`.
 
 ---
