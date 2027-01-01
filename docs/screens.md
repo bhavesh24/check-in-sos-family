@@ -6,6 +6,10 @@
 Anyone can check in, and anyone can follow a loved one. Family are told when a check-in scores below 70 or is missed.
 There are no neighbours, hospitals, acknowledgements, countdowns or escalation.
 
+**Who invites whom:** the person who checks in invites their family, never the other way round. Sam gives Priya a code, Priya
+enters it, and Priya then sees Sam's scores and is told if Sam may need help. Nobody can follow someone without a code from them.
+To follow each other, each gives the other a code.
+
 Both apps (iOS + Android) mirror this file exactly: copy, flow, test IDs and mock data.
 If a screen changes, change it here first, then in both apps.
 Scores, alerts and missed check-ins are decided by the backend; its rules are in `docs/rules.md` of `check-in-sos-backend`.
@@ -27,7 +31,7 @@ Scores, alerts and missed check-ins are decided by the backend; its rules are in
 
 - Text scales with Dynamic Type (iOS) / font scale (Android); no fixed-height text containers.
 - All four orientations are supported (Android `fullUser`, so rotation lock is respected). iPhones with Face ID never rotate upside-down, which is an iOS restriction. At short landscape heights content scrolls under the pinned action bar rather than clipping.
-- The app **never dials** 999 or 111. It only mentions them in text.
+- The app **never dials** an emergency number. It only mentions them in text.
 - Lists are one grouped panel (`surfaceTint`, rounded) with a divider between rows. Rows about a person start with an initials
   avatar: the first letters of the first and last word of their name ("Margaret Wilson" → "MW", "Edith" → "E").
 - Score pill: the number on a tint of its band colour, or "No score". Accessibility text "Score 76" / "No score yet".
@@ -88,9 +92,10 @@ verified number that SMS alerts need. Someone who already has a profile skips Na
 
 **Welcome**
 - Title "Check-in SOS". Text "Check in each day, and your family will know if you need them."
-- Field "Mobile number" `signIn.phone`, after a fixed "+44" prefix. A leading "0" and any spaces or dashes are removed.
+- Country button `signIn.country`, e.g. "United Kingdom +44", starting with the phone's region. It opens a searchable list of every country: search field `signIn.countrySearch`, rows `signIn.country.<ISO code>`, e.g. `signIn.country.GB`.
+- Field "Mobile number" `signIn.phone`. People can type the number the way they normally write it, with or without a leading "0". Pasting a full number that starts with "+" also sets the country.
 - "Text me a code" `signIn.sendCode` is disabled while the field is empty, then goes to Code.
-- Error `signIn.error`: "Enter a valid UK mobile number" (after the clean-up, 10 digits starting with 7 must remain).
+- Error `signIn.error`: "Enter a valid mobile number". Both apps check and format numbers with Google's libphonenumber rules for the chosen country, because the rules differ (Italy keeps the leading "0", for example).
 
 **Code**
 - Title "Enter your code". Text "We sent a 6-digit code to +44 7700 900100." `signIn.sentTo`.
@@ -141,9 +146,15 @@ verified number that SMS alerts need. Someone who already has a profile skips Na
   | Score < 70, family were alerted | "We're letting your family know you may need them." | `score.familyNotified` |
   | Score < 70, nobody to alert | "Nobody was told, because you haven't added any family yet." | `score.noFamily` |
 
-- For every score below 70, also: "If you need urgent help, call 999. For medical advice, call 111." `score.urgentHelp`.
+- For every score below 70, also `score.urgentHelp`: "If you need urgent help, call 999. For medical advice, call 111." when the phone's region is the UK, otherwise "If you need urgent help, call your local emergency number."
 - "Add family" `score.addFamily` appears with `score.noFamily` and goes to My family.
 - "Done" `score.done` returns to Home.
+
+**Daily reminder**
+- A notification from the phone itself, not the backend: title "Time for your check-in", text "Let your family know how you're doing." Tapping it opens Check-in.
+- It starts after the first check-in: "Done" asks for permission to send notifications if that hasn't been asked yet. So people who only follow others never get one.
+- It comes every day at 09:00 in the phone's time zone, unless Settings says otherwise. Checking in before then cancels that day's reminder.
+- The next 14 days are scheduled, and renewed each time the app opens. Signing out or deleting the account cancels them.
 
 ### My family
 **My family**
@@ -178,7 +189,7 @@ verified number that SMS alerts need. Someone who already has a profile skips Na
   | My own code | "That's your own code. Give it to a family member." |
   | Too many tries | "Too many tries. Please wait 15 minutes." |
 
-- After the first loved one is added, the system asks for permission to send notifications, because that is when it starts to matter. If it is refused, Loved ones shows "Notifications are off, so you may miss an alert." `notifications.off` with "Turn on" `notifications.openSettings`, which opens the phone's settings.
+- After the first loved one is added, the system asks for permission to send notifications if it hasn't already (see Daily reminder). If it is refused, Loved ones shows "Notifications are off, so you may miss an alert." `notifications.off` with "Turn on" `notifications.openSettings`, which opens the phone's settings.
 
 **Current status**
 - Title = the person's name.
@@ -215,13 +226,15 @@ verified number that SMS alerts need. Someone who already has a profile skips Na
 - "Name" `settings.name` goes to the Name screen, pre-filled, with "Save" instead of "Continue" and no step bar.
 - "Mobile number" `settings.phone`, e.g. "+44 7700 900100". Display only.
 - "Email" `settings.email`: the address, or "Add an email to get alerts there too". It opens a field `settings.emailField` with "Send link" `settings.sendLink`. Then: "Open the link we sent to sam.taylor@example.com. Alerts go there once you have." `settings.emailPending`. Error: "Enter a valid email" `settings.emailError`.
+- "Daily reminder" `settings.reminder`: a switch, and below it "Remind me at" `settings.reminderTime`, e.g. "09:00", which opens the system time picker. If notifications are off for the app, turning it on shows `notifications.off` and `notifications.openSettings`, worded "Notifications are off, so we can't remind you."
 - "Sign out" `settings.signOut` unregisters this phone from push, then goes to Welcome. If that fails it shows the error and stays signed in, so that alerts about loved ones don't keep arriving on a phone that has changed hands.
 - "Delete my account" `settings.delete` asks first: title "Delete your account?", message "This erases your check-ins and your family links. Your family won't be told if you need help. You can't undo this.", buttons "Delete" `settings.confirmDelete` (destructive) and "Cancel" `settings.cancelDelete`. Then goes to Welcome.
 
 ## Fixed values for tests
 - Fixed clock ("now"): **2026-01-15T09:00:00Z**.
 - Signed in as `me`: Sam Taylor, +44 7700 900100, no email. Last checked in Yesterday, 08:30, with a score of 76.
-- Signing in with any valid number and the code `123456` works. `000000` is a wrong code. The number 07700 900199 has no profile yet; every other number is Sam's.
+- Region: United Kingdom. Daily reminder: on, at 09:00.
+- Signing in with any valid number from any country and the code `123456` works. `000000` is a wrong code. The number 07700 900199 has no profile yet; every other number is Sam's.
 - New invite code: `7KQ2M-X9D4R`, expiring 2026-01-22T09:00:00Z. "Make another code" gives `3FHT8-W6PZN`.
 - Redeeming `ABCDE-12345` adds `p-4` Joan Price, who has no score. `7KQ2M-X9D4R` is my own code, and anything else doesn't work.
 - Mock scores use the placeholder points in the backend's `docs/rules.md`: Good + Pleasant = 76, Ill + Anxious = 38.
@@ -255,9 +268,12 @@ So Alerts shows these, and only the first two are unread:
 - In code: `SimulateAlert`, `AcknowledgeAlert`, `MarkArrived`, `EscalateAlert`, `RecordCareOutcome`, `UpdateNeighbour`, `GetNeighbours`, `GetPatients`, `EscalationPolicy`, `NeighbourValidator`, and the orange and blue tokens.
 - `ScoreCalculator` moves into the mock data: the real score comes from the backend.
 
+## Decisions
+- **The missed check-in default stays at 24 hours**, and each family member can change it. The wait runs from the last check-in, so checking in later than the day before sets off an alert. The daily reminder helps people keep to the same time.
+- **Sign-in works worldwide.**
+
 ## Open questions
-1. **A 24-hour limit causes false alarms.** The wait runs from the last check-in, so someone who checks in at 08:00 one day and 08:30 the next sets off an alert at 08:00. Suggestion: make the default 36 hours, here and in the backend.
-2. **Daily reminder to check in.** Not included. Without one, simply forgetting alerts the family. It could be a local notification, with no backend work.
-3. **Scoring formula.** Still a placeholder that needs clinical input.
-4. **UK numbers only?** Family abroad couldn't sign in. The backend already accepts any country.
-5. **Adding an email to an account that signed in by phone.** Firebase may end the session when the email is confirmed, so the person might have to sign in again. Check this with the emulator before building Settings.
+1. **Scoring formula.** Still a placeholder that needs clinical input.
+2. **Adding an email to an account that signed in by phone.** Firebase may end the session when the email is confirmed, so the person might have to sign in again. Check this with the emulator before building Settings.
+3. **Which countries at launch?** Texts cost much more in some countries, and sign-in texts are a common fraud target. Firebase and Twilio can each be limited to chosen countries, and that should be set before launch.
+4. **Language.** All copy is in English for now.
