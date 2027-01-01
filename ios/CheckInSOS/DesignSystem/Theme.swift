@@ -11,7 +11,7 @@ enum Theme {
     static let disabledText = Color(light: 0x475467, dark: 0xD0D5DD)
     static let statusCritical = Color(light: 0xB42318, dark: 0xF97066)
     static let statusOk = Color(light: 0x067647, dark: 0x47CD89)
-    static let onRole = Color(light: 0xFFFFFF, dark: 0x0B1214)
+    static let onFlow = Color(light: 0xFFFFFF, dark: 0x0B1214)
     static let cardBorder = Color(light: 0xE4E7EC, dark: 0x344054)
 
     /// Minimum touch target (pt).
@@ -21,8 +21,8 @@ enum Theme {
     static let cornerRadius: CGFloat = 14
     static let spacing: CGFloat = 16
 
-    /// Icon badge colour for each role on Home. `onRole` passes 4.5:1 on all of them.
-    static func color(for role: Role) -> Color { RoleTheme.forRole(role).primary }
+    /// Icon badge colour for each flow on Home. `onFlow` passes 4.5:1 on all of them.
+    static func color(for flow: AppFlow) -> Color { FlowTheme.forFlow(flow).primary }
 
     /// Score ring colour: green when good, then reds that deepen as the score drops. All ≥3:1 on `background`.
     static func color(for band: ScoreBand) -> Color {
@@ -50,9 +50,16 @@ struct HexPair: Equatable, Sendable {
     var color: Color { Color(light: light, dark: dark) }
 }
 
-/// The accent colours of one flow: every screen after a Home card is themed in that card's role colour
-/// (docs/screens.md, "Flow themes"). Components read it with `@Environment(\.roleTheme)`.
-struct RoleTheme: Equatable, Sendable {
+/// Every screen belongs to one flow and takes its colours (docs/screens.md, "Flow themes").
+enum AppFlow: CaseIterable, Sendable {
+    /// Checking in, my family, my details, and Home.
+    case aboutMe
+    /// The people I follow.
+    case lovedOnes
+}
+
+/// The accent colours of one flow. Components read it with `@Environment(\.flowTheme)`.
+struct FlowTheme: Equatable, Sendable {
     let primaryHex: HexPair
     let onPrimaryHex: HexPair
     let surfaceTintHex: HexPair
@@ -61,31 +68,31 @@ struct RoleTheme: Equatable, Sendable {
     var onPrimary: Color { onPrimaryHex.color }
     var surfaceTint: Color { surfaceTintHex.color }
 
-    static func forRole(_ role: Role) -> RoleTheme {
-        switch role {
-        case .olderAdult:
-            RoleTheme(primaryHex: HexPair(light: 0x0F766E, dark: 0x2DD4BF),
+    static func forFlow(_ flow: AppFlow) -> FlowTheme {
+        switch flow {
+        case .aboutMe:
+            FlowTheme(primaryHex: HexPair(light: 0x0F766E, dark: 0x2DD4BF),
                       onPrimaryHex: HexPair(light: 0xFFFFFF, dark: 0x042F2E),
                       surfaceTintHex: HexPair(light: 0xF0FDFA, dark: 0x132326))
-        case .family:
-            RoleTheme(primaryHex: HexPair(light: 0x6941C6, dark: 0xB692F6),
-                      onPrimaryHex: onRole, surfaceTintHex: HexPair(light: 0xF4F3FF, dark: 0x1C1830))
+        case .lovedOnes:
+            FlowTheme(primaryHex: HexPair(light: 0x6941C6, dark: 0xB692F6),
+                      onPrimaryHex: onFlow, surfaceTintHex: HexPair(light: 0xF4F3FF, dark: 0x1C1830))
         }
     }
 
-    private static let onRole = HexPair(light: 0xFFFFFF, dark: 0x0B1214)
+    private static let onFlow = HexPair(light: 0xFFFFFF, dark: 0x0B1214)
 }
 
 extension EnvironmentValues {
-    /// Home and the older-adult flow use the teal default.
-    @Entry var roleTheme: RoleTheme = .forRole(.olderAdult)
+    /// Teal unless a screen says otherwise.
+    @Entry var flowTheme: FlowTheme = .forFlow(.aboutMe)
 }
 
 extension View {
-    /// Themes this screen in `role`'s Home card colour (buttons, tiles, avatars, back button tint…).
-    func roleTheme(_ role: Role) -> some View {
-        let theme = RoleTheme.forRole(role)
-        return environment(\.roleTheme, theme).tint(theme.primary)
+    /// Themes this screen in `flow`'s colours (buttons, tiles, avatars, back button tint…).
+    func flowTheme(_ flow: AppFlow) -> some View {
+        let theme = FlowTheme.forFlow(flow)
+        return environment(\.flowTheme, theme).tint(theme.primary)
     }
 }
 

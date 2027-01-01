@@ -2,7 +2,7 @@ import SwiftUI
 
 /// "Step N of M" with a segmented bar (test ID `stepProgress`).
 struct StepProgress: View {
-    @Environment(\.roleTheme) private var theme
+    @Environment(\.flowTheme) private var theme
     let step: Int
     let total: Int
 

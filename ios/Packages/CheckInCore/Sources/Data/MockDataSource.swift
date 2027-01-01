@@ -1,68 +1,55 @@
 import Domain
 import Foundation
 
-/// In-memory store seeded with `MockFixtures`. Swap for an API/Firebase data source later
-/// without touching Domain or Presentation.
+/// Stands in for the server, seeded with `MockFixtures`. The API replaces it behind the same repositories.
 public actor MockDataSource {
-    private var olderAdults: [OlderAdult]
-    private var events: [TimelineEvent] = []
-    private var scores: [String: [ScoreRecord]] = [:]
-    private var nextEventId = 1
+    private let statuses: [LovedOneStatus]
+    private let events: [String: [TimelineEvent]]
 
-    /// - Parameter now: reference time the seeded timeline is relative to.
+    /// - Parameter now: reference time the seeded check-ins are relative to.
     public init(now: Date = MockFixtures.fixedNow) {
-        olderAdults = MockFixtures.olderAdults()
-        for seed in MockFixtures.scoreHistory() {
-            scores[seed.olderAdultId, default: []].append(
-                ScoreRecord(score: seed.score, date: now.addingTimeInterval(-Double(seed.minutesBefore) * 60)))
+        func date(_ minutesBefore: Int) -> Date { now.addingTimeInterval(-Double(minutesBefore) * 60) }
+        var statuses: [LovedOneStatus] = []
+        var events: [String: [TimelineEvent]] = [:]
+        for person in MockFixtures.lovedOnes {
+            let scores = person.scores.enumerated().map { index, score in
+                let daysAgo = person.scores.count - 1 - index
+                return ScoreRecord(score: score, date: date(person.checkInMinutesBefore + daysAgo * 24 * 60))
+            }
+            statuses.append(LovedOneStatus(
+                lovedOne: LovedOne(id: person.id, name: person.name, lastCheckIn: scores.last), recentScores: scores))
+
+            var kinds: [(TimelineEventKind, Date)] = []
+            for record in scores {
+                kinds.append((.score(record.score), record.date))
+                if !ScoreThreshold.isGood(record.score) { kinds.append((.lowScoreAlert, record.date)) }
+            }
+            kinds += person.missedMinutesBefore.map { (.missedCheckInAlert, date($0)) }
+            events[person.id] = kinds.enumerated().map { index, event in
+                TimelineEvent(id: "\(person.id)-event-\(index + 1)", date: event.1, kind: event.0)
+            }
         }
-        for index in olderAdults.indices {
-            olderAdults[index].lastCheckIn = scores[olderAdults[index].id]?.last?.date
+        self.statuses = statuses
+        self.events = events
+    }
+
+    func lovedOnes() -> [LovedOne] { statuses.map(\.lovedOne) }
+
+    func status(personId: String) throws -> LovedOneStatus {
+        guard let status = statuses.first(where: { $0.lovedOne.id == personId }) else {
+            throw DomainError.notFound(personId)
         }
-        let seeds = MockFixtures.timeline()
-        events = seeds.enumerated().map { index, seed in
-            TimelineEvent(id: "event-\(index + 1)", olderAdultId: seed.olderAdultId,
-                          date: now.addingTimeInterval(-Double(seed.minutesBefore) * 60), kind: seed.kind)
-        }
-        nextEventId = seeds.count + 1
+        return status
     }
 
-    // MARK: Older adults
-
-    func allOlderAdults() -> [OlderAdult] { olderAdults }
-
-    func olderAdult(id: String) throws -> OlderAdult {
-        guard let adult = olderAdults.first(where: { $0.id == id }) else { throw DomainError.notFound(id) }
-        return adult
+    func timeline(personId: String) throws -> [TimelineEvent] {
+        guard let events = events[personId] else { throw DomainError.notFound(personId) }
+        return events
     }
 
-    func mutateOlderAdult(id: String, _ change: (inout OlderAdult) -> Void) throws -> OlderAdult {
-        guard let index = olderAdults.firstIndex(where: { $0.id == id }) else { throw DomainError.notFound(id) }
-        change(&olderAdults[index])
-        return olderAdults[index]
-    }
-
-    func recordScore(olderAdultId: String, score: Int, at date: Date) throws {
-        _ = try mutateOlderAdult(id: olderAdultId) {
-            $0.latestScore = score
-            $0.lastCheckIn = date
-        }
-        scores[olderAdultId, default: []].append(ScoreRecord(score: score, date: date))
-    }
-
-    func scoreHistory(olderAdultId: String) throws -> [ScoreRecord] {
-        _ = try olderAdult(id: olderAdultId)
-        return scores[olderAdultId] ?? []
-    }
-
-    // MARK: Timeline
-
-    func events(olderAdultId: String) -> [TimelineEvent] { events.filter { $0.olderAdultId == olderAdultId } }
-
-    func appendEvent(olderAdultId: String, kind: TimelineEventKind, date: Date) -> TimelineEvent {
-        let event = TimelineEvent(id: "event-\(nextEventId)", olderAdultId: olderAdultId, date: date, kind: kind)
-        nextEventId += 1
-        events.append(event)
-        return event
+    /// The user already has family (see docs/screens.md), so every low score alerts someone.
+    func submit(_ answers: CheckInAnswers) -> CheckInResult {
+        let score = ScoreCalculator.score(answers)
+        return CheckInResult(score: score, familyNotified: !ScoreThreshold.isGood(score))
     }
 }

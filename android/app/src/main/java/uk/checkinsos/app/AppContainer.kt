@@ -8,16 +8,15 @@ import uk.checkinsos.app.feature.olderadult.assessment.AssessmentViewModel
 import uk.checkinsos.app.feature.olderadult.score.ScoreViewModel
 import uk.checkinsos.data.MockDataSource
 import uk.checkinsos.data.MockFixtures
-import uk.checkinsos.data.OlderAdultRepositoryImpl
-import uk.checkinsos.data.TimelineRepositoryImpl
+import uk.checkinsos.data.CheckInRepositoryImpl
+import uk.checkinsos.data.LovedOneRepositoryImpl
 import uk.checkinsos.domain.service.FixedTimeProvider
 import uk.checkinsos.domain.service.SystemTimeProvider
 import uk.checkinsos.domain.service.TimeProvider
 import uk.checkinsos.domain.usecase.GetLovedOneStatus
 import uk.checkinsos.domain.usecase.GetLovedOnes
-import uk.checkinsos.domain.usecase.GetScoreHistory
 import uk.checkinsos.domain.usecase.GetTimeline
-import uk.checkinsos.domain.usecase.SubmitAssessment
+import uk.checkinsos.domain.usecase.SubmitCheckIn
 import java.time.Instant
 import java.time.ZoneId
 import java.time.ZoneOffset
@@ -30,19 +29,17 @@ class AppContainer(
     source: MockDataSource,
     private val time: TimeProvider,
     private val zone: ZoneId,
-    private val currentOlderAdultId: String = MockFixtures.CURRENT_OLDER_ADULT_ID,
 ) {
-    private val olderAdults = OlderAdultRepositoryImpl(source)
-    private val timeline = TimelineRepositoryImpl(source)
+    private val lovedOnes = LovedOneRepositoryImpl(source)
+    private val checkIns = CheckInRepositoryImpl(source)
 
     fun makeHome() = HomeViewModel()
-    fun makeAssessment() = AssessmentViewModel(SubmitAssessment(olderAdults, timeline, time), currentOlderAdultId)
+    fun makeAssessment() = AssessmentViewModel(SubmitCheckIn(checkIns))
     fun makeScore(score: Int, familyNotified: Boolean) = ScoreViewModel(score, familyNotified)
 
-    fun makeLovedOnes() = LovedOnesViewModel(GetLovedOnes(olderAdults), time, zone)
-    fun makeStatus(olderAdultId: String) =
-        StatusViewModel(olderAdultId, GetLovedOneStatus(olderAdults), GetScoreHistory(olderAdults), time, zone)
-    fun makeTimeline(olderAdultId: String) = TimelineViewModel(olderAdultId, GetTimeline(timeline), zone)
+    fun makeLovedOnes() = LovedOnesViewModel(GetLovedOnes(lovedOnes), time, zone)
+    fun makeStatus(personId: String) = StatusViewModel(personId, GetLovedOneStatus(lovedOnes), time, zone)
+    fun makeTimeline(personId: String) = TimelineViewModel(personId, GetTimeline(lovedOnes), time, zone)
 
     companion object {
         /** One store for the app process, so data survives configuration changes. */

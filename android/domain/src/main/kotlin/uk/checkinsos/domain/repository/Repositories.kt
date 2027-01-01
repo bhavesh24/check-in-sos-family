@@ -1,23 +1,23 @@
 package uk.checkinsos.domain.repository
 
-import uk.checkinsos.domain.model.OlderAdult
-import uk.checkinsos.domain.model.ScoreRecord
+import uk.checkinsos.domain.model.CheckInAnswers
+import uk.checkinsos.domain.model.CheckInResult
+import uk.checkinsos.domain.model.LovedOne
+import uk.checkinsos.domain.model.LovedOneStatus
 import uk.checkinsos.domain.model.TimelineEvent
-import uk.checkinsos.domain.model.TimelineEventKind
-import java.time.Instant
 
-/** The current user and the loved ones they follow. */
-interface OlderAdultRepository {
-    suspend fun lovedOnes(): List<OlderAdult>
-    suspend fun olderAdult(id: String): OlderAdult
-    /** Stores a check-in: updates the latest score and last check-in, and appends to the score history. */
-    suspend fun recordScore(olderAdultId: String, score: Int, date: Instant)
+/** The people the user follows. */
+interface LovedOneRepository {
+    /** In the order to show them. */
+    suspend fun lovedOnes(): List<LovedOne>
+    suspend fun status(personId: String): LovedOneStatus
 
-    /** Past check-ins, in any order. */
-    suspend fun scoreHistory(olderAdultId: String): List<ScoreRecord>
+    /** Check-ins, and the alerts the user got about them. */
+    suspend fun timeline(personId: String): List<TimelineEvent>
 }
 
-interface TimelineRepository {
-    suspend fun events(olderAdultId: String): List<TimelineEvent>
-    suspend fun append(olderAdultId: String, kind: TimelineEventKind, date: Instant): TimelineEvent
+/** The user's own check-ins. */
+interface CheckInRepository {
+    /** Sends a check-in. The server scores it and alerts the family. */
+    suspend fun submit(answers: CheckInAnswers): CheckInResult
 }

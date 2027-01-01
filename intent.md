@@ -38,7 +38,7 @@ The layers and rules in `CLAUDE.md` stay. What changes:
 |---|---|---|
 | 1 | **Own identity.** App ID `uk.checkinsos.family`, updated README and `CLAUDE.md`, and the Git hook fixed to check the folder a command runs in | Installs next to the original app |
 | 2 | **Remove the neighbour and hospital flows**, Edit neighbour, the countdown, the emergency sheet and the demo links | A smaller app with two Home cards |
-| 3 | **New domain and mock data**, two flow themes, the new errors with "Try again", and loading states | Loved ones show the new mock people |
+| 3 | **New domain and mock data** and two flow themes (3a), then the new errors with "Try again" and loading states (3b) | Loved ones show the new mock people |
 | 4 | **Checking in and My family**: Check-in, Score, My family, Invite | Check in, make a code, remove someone |
 | 5 | **Loved ones**: list, add by code, Current status, missed check-in hours, stop following, Timeline with "Show earlier" | Follow someone with a code |
 | 6 | **Alerts and the new Home** | All five cards except Settings |

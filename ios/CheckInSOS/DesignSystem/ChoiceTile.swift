@@ -3,7 +3,7 @@ import SwiftUI
 /// A single-choice answer tile (Fine / Good / …): an icon above the label. Selected tiles are filled and
 /// expose the "Selected" trait.
 struct ChoiceTile: View {
-    @Environment(\.roleTheme) private var theme
+    @Environment(\.flowTheme) private var theme
     let title: String
     let systemImage: String
     let isSelected: Bool

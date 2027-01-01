@@ -7,7 +7,7 @@ final class ScoreViewModel {
     let score: Int
     let familyNotified: Bool
     let step = 2
-    let totalSteps = FlowSteps.olderAdult
+    let totalSteps = FlowSteps.checkIn
     let notificationText = "We're letting your family know you may need them."
     let reassuranceText = "You're doing well today."
 
@@ -15,7 +15,7 @@ final class ScoreViewModel {
     var band: ScoreBand { ScoreBand(score: score) }
 
     /// Shown when the score is good, in place of the family message.
-    var showsReassurance: Bool { ScoreCalculator.isGood(score) }
+    var showsReassurance: Bool { ScoreThreshold.isGood(score) }
 
     private let onDone: () -> Void
 

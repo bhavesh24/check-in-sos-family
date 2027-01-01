@@ -4,7 +4,7 @@ import Observation
 
 @MainActor @Observable
 final class LovedOnesViewModel {
-    private(set) var lovedOnes: [OlderAdult] = []
+    private(set) var lovedOnes: [LovedOne] = []
     private(set) var errorMessage: String?
 
     private let getLovedOnes: GetLovedOnes
@@ -29,9 +29,9 @@ final class LovedOnesViewModel {
     }
 
     /// "Last check-in Today, 08:00" / "No check-in yet".
-    func subtitle(for adult: OlderAdult) -> String {
-        DisplayText.lastCheckIn(adult.lastCheckIn, now: time.now(), timeZone: timeZone)
+    func subtitle(for person: LovedOne) -> String {
+        DisplayText.lastCheckIn(person.lastCheckIn?.date, now: time.now(), timeZone: timeZone)
     }
 
-    func select(_ adult: OlderAdult) { onSelect(adult.id) }
+    func select(_ person: LovedOne) { onSelect(person.id) }
 }

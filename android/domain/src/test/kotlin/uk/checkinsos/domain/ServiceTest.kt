@@ -1,13 +1,9 @@
 package uk.checkinsos.domain
 
-import uk.checkinsos.domain.model.Assessment
-import uk.checkinsos.domain.model.Mood
-import uk.checkinsos.domain.model.PhysicalWellbeing
-import uk.checkinsos.domain.model.Role
 import uk.checkinsos.domain.model.TimelineEventKind
 import uk.checkinsos.domain.model.TimelineSeverity
 import uk.checkinsos.domain.service.FixedTimeProvider
-import uk.checkinsos.domain.service.ScoreCalculator
+import uk.checkinsos.domain.service.ScoreThreshold
 import uk.checkinsos.domain.service.SystemTimeProvider
 import java.time.Duration
 import kotlin.math.abs
@@ -15,23 +11,10 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
-class ScoreCalculatorTest {
-    @Test fun reproducesPrototypeExamples() {
-        assertEquals(76, ScoreCalculator.score(Assessment(PhysicalWellbeing.GOOD, Mood.PLEASANT)))
-        assertEquals(38, ScoreCalculator.score(Assessment(PhysicalWellbeing.ILL, Mood.ANXIOUS)))
-    }
-
-    @Test fun scoresStayWithinZeroToHundred() {
-        for (p in PhysicalWellbeing.entries) for (m in Mood.entries) {
-            assertTrue(ScoreCalculator.score(Assessment(p, m)) in 0..100)
-        }
-        assertEquals(100, ScoreCalculator.score(Assessment(PhysicalWellbeing.FINE, Mood.HAPPY)))
-        assertEquals(10, ScoreCalculator.score(Assessment(PhysicalWellbeing.VERY_SICK, Mood.DEPRESSED)))
-    }
-
+class ScoreThresholdTest {
     @Test fun goodThreshold() {
         for ((score, good) in listOf(69 to false, 70 to true, 100 to true, 0 to false)) {
-            assertEquals(good, ScoreCalculator.isGood(score), "score $score")
+            assertEquals(good, ScoreThreshold.isGood(score), "score $score")
         }
     }
 }
@@ -48,10 +31,6 @@ class EntityTest {
             assertEquals(title, kind.title)
             assertEquals(severity, kind.severity, title)
         }
-    }
-
-    @Test fun oneRolePerHomeCard() {
-        assertEquals(listOf(Role.OLDER_ADULT, Role.FAMILY), Role.entries.toList())
     }
 
     @Test fun timeProviders() {

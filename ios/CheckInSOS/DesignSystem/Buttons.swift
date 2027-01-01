@@ -1,8 +1,8 @@
 import SwiftUI
 
-/// Full-width filled button in the flow's role colour, at least 56 pt high.
+/// Full-width filled button in the flow's colour, at least 56 pt high.
 struct PrimaryButtonStyle: ButtonStyle {
-    @Environment(\.roleTheme) private var theme
+    @Environment(\.flowTheme) private var theme
     @Environment(\.isEnabled) private var isEnabled
 
     func makeBody(configuration: Configuration) -> some View {
@@ -23,7 +23,7 @@ struct PrimaryButtonStyle: ButtonStyle {
 
 /// Full-width outlined button for the secondary choice.
 struct SecondaryButtonStyle: ButtonStyle {
-    @Environment(\.roleTheme) private var theme
+    @Environment(\.flowTheme) private var theme
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .font(.headline)

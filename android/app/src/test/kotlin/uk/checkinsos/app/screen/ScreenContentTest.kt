@@ -11,7 +11,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import uk.checkinsos.app.designsystem.CheckInTheme
-import uk.checkinsos.app.fakes.adult
+import uk.checkinsos.app.fakes.person
 import uk.checkinsos.app.feature.family.lovedones.LovedOnesContent
 import uk.checkinsos.app.feature.family.lovedones.LovedOnesUiState
 import uk.checkinsos.app.feature.family.status.StatusContent
@@ -51,16 +51,21 @@ class ScreenContentTest {
 
     @Test fun familyScreensShowErrors() {
         var selected = ""
-        show { LovedOnesContent(LovedOnesUiState(listOf(adult("oa-9", "Test Person", null)), error), {}) { selected = it } }
+        show { LovedOnesContent(LovedOnesUiState(listOf(person("p-9", "Test Person").lovedOne), error), {}) { selected = it } }
         assertError()
-        rule.onNodeWithTag("lovedOnes.row.oa-9").performClick()
-        assertEquals("oa-9", selected)
+        rule.onNodeWithTag("lovedOnes.row.p-9").performClick()
+        assertEquals("p-9", selected)
     }
 
     @Test fun statusWithoutDataShowsOnlyError() {
-        show { StatusContent(StatusUiState(adult = null, errorMessage = error), {}, {}) }
+        show { StatusContent(StatusUiState(status = null, errorMessage = error), {}, {}) }
         assertError()
         rule.onNodeWithTag("status.score").assertDoesNotExist()
+    }
+
+    @Test fun timelineWithoutEvents() {
+        show { TimelineContent(TimelineUiState(isLoaded = true), {}) }
+        rule.onNodeWithTag("timeline.empty").assertTextContains("No events yet")
     }
 
     @Test fun timelineError() {

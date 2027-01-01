@@ -41,7 +41,7 @@ fun StatusScreen(
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     LaunchedEffect(Unit) { viewModel.load() }
-    EventEffect(viewModel.events) { onTimeline(it.olderAdultId) }
+    EventEffect(viewModel.events) { onTimeline(it.personId) }
     StatusContent(state, onBack, onTimeline = viewModel::openTimeline)
 }
 
@@ -54,14 +54,14 @@ fun StatusContent(state: StatusUiState, onBack: () -> Unit, onTimeline: () -> Un
         errorMessage = state.errorMessage,
         actions = { SecondaryButton("Timeline", "status.timeline", onClick = onTimeline) },
     ) {
-        val adult = state.adult ?: return@FlowScreen
+        if (state.status == null) return@FlowScreen
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(8.dp),
             modifier = Modifier.fillMaxWidth(),
         ) {
             Text(state.scoreCaption, style = MaterialTheme.typography.titleMedium, color = colors.secondaryText)
-            val score = adult.latestScore
+            val score = state.score
             val band = state.band
             if (score != null && band != null) ScoreRing(score, band, "status.score", ringSize = 160.dp) else ScoreNumeral(null, "status.score")
             Row(

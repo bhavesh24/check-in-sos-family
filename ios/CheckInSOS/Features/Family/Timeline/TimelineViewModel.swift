@@ -21,25 +21,25 @@ final class TimelineViewModel {
     let emptyText = "No events yet"
     var isEmpty: Bool { isLoaded && rows.isEmpty }
 
-    private let olderAdultId: String
+    private let personId: String
     private let getTimeline: GetTimeline
-    private let formatter: DateFormatter
+    private let time: any TimeProvider
+    private let timeZone: TimeZone
 
-    init(olderAdultId: String, getTimeline: GetTimeline, timeZone: TimeZone) {
-        self.olderAdultId = olderAdultId
+    init(personId: String, getTimeline: GetTimeline, time: any TimeProvider, timeZone: TimeZone) {
+        self.personId = personId
         self.getTimeline = getTimeline
-        formatter = DateFormatter()
-        formatter.locale = Locale(identifier: "en_GB_POSIX")
-        formatter.timeZone = timeZone
-        formatter.dateFormat = "HH:mm"
+        self.time = time
+        self.timeZone = timeZone
     }
 
     func load() async {
         do {
-            let events = try await getTimeline(olderAdultId: olderAdultId)
+            let events = try await getTimeline(personId: personId)
             rows = events.enumerated().map { index, event in
                 Row(id: event.id, index: index, title: event.kind.title,
-                    time: formatter.string(from: event.date), severity: event.kind.severity, kind: event.kind)
+                    time: DisplayText.checkIn(event.date, now: time.now(), timeZone: timeZone),
+                    severity: event.kind.severity, kind: event.kind)
             }
             isLoaded = true
             errorMessage = nil

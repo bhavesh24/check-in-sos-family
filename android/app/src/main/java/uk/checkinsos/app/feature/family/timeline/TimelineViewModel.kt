@@ -4,24 +4,25 @@ import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.launch
 import uk.checkinsos.app.feature.shared.DisplayText
 import uk.checkinsos.app.feature.shared.FlowViewModel
+import uk.checkinsos.domain.service.TimeProvider
 import uk.checkinsos.domain.usecase.GetTimeline
 import java.time.ZoneId
-import java.time.format.DateTimeFormatter
-import java.util.Locale
 
 class TimelineViewModel(
-    private val olderAdultId: String,
+    private val personId: String,
     private val getTimeline: GetTimeline,
-    zone: ZoneId,
+    private val time: TimeProvider,
+    private val zone: ZoneId,
 ) : FlowViewModel<TimelineUiState, Nothing>(TimelineUiState()) {
-
-    private val formatter = DateTimeFormatter.ofPattern("HH:mm", Locale.UK).withZone(zone)
 
     fun load() {
         viewModelScope.launch {
             try {
-                val rows = getTimeline(olderAdultId).mapIndexed { index, event ->
-                    TimelineRowState(event.id, index, event.kind.title, formatter.format(event.date), event.kind.severity, event.kind)
+                val rows = getTimeline(personId).mapIndexed { index, event ->
+                    TimelineRowState(
+                        event.id, index, event.kind.title, DisplayText.checkIn(event.date, time.now(), zone),
+                        event.kind.severity, event.kind,
+                    )
                 }
                 setState { it.copy(rows = rows, isLoaded = true, errorMessage = null) }
             } catch (e: Exception) {

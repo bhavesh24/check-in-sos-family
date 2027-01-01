@@ -32,7 +32,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import uk.checkinsos.domain.model.TimelineEventKind
 
-/** One timeline event: an icon badge in the event's colour, the copy and the HH:mm time. A line joins the badges. */
+/** One timeline event: an icon badge in the event's colour, the copy and when it happened. A line joins the badges. */
 @Composable
 fun TimelineRow(
     title: String,
@@ -63,7 +63,7 @@ fun TimelineRow(
                 contentAlignment = Alignment.Center,
                 modifier = Modifier.size(36.dp).background(colors.forSeverity(kind.severity), CircleShape),
             ) {
-                Icon(kind.icon, contentDescription = null, tint = colors.onRole, modifier = Modifier.size(20.dp))
+                Icon(kind.icon, contentDescription = null, tint = colors.onFlow, modifier = Modifier.size(20.dp))
             }
         }
         Text(

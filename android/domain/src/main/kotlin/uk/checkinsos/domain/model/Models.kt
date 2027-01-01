@@ -2,29 +2,23 @@ package uk.checkinsos.domain.model
 
 import java.time.Instant
 
-/** The two flows, one per Home card. */
-enum class Role { OLDER_ADULT, FAMILY }
-
 /** "Are you" — physical wellbeing answer. */
 enum class PhysicalWellbeing { FINE, GOOD, ILL, VERY_SICK }
 
 /** "Are you" — mood answer. */
 enum class Mood { HAPPY, PLEASANT, ANXIOUS, DEPRESSED }
 
-/** A completed daily check-in. */
-data class Assessment(val physical: PhysicalWellbeing, val mood: Mood)
+/** The two answers of a check-in. */
+data class CheckInAnswers(val physical: PhysicalWellbeing, val mood: Mood)
 
-/** Outcome of `SubmitAssessment`. */
-data class AssessmentResult(val score: Int, val familyNotified: Boolean)
-
-/** The person who checks in daily. [latestScore] is null if they have never checked in. */
-data class OlderAdult(
-    val id: String,
-    val name: String,
-    val latestScore: Int?,
-    /** When they last checked in, or null if they never have. */
-    val lastCheckIn: Instant? = null,
-)
+/** What the server decided about a check-in. [familyNotified] means at least one family member was alerted. */
+data class CheckInResult(val score: Int, val familyNotified: Boolean)
 
 /** One past check-in score, for the family's "last check-in" line and trend chart. */
 data class ScoreRecord(val score: Int, val date: Instant)
+
+/** Someone the user follows. [lastCheckIn] is null if they have never checked in. */
+data class LovedOne(val id: String, val name: String, val lastCheckIn: ScoreRecord?)
+
+/** What Current status shows. [recentScores] are the last few check-in scores, oldest first, for the trend chart. */
+data class LovedOneStatus(val lovedOne: LovedOne, val recentScores: List<ScoreRecord>)

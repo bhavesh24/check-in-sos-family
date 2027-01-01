@@ -14,14 +14,14 @@ class NavigationTest : FlowTest() {
     }
 
     @Test fun backFromFamilyScreens() {
-        val robot = home.chooseFamily().openStatus("oa-1", "Margaret Wilson").openTimeline()
+        val robot = home.chooseFamily().openStatus("p-1", "Margaret Wilson").openTimeline()
         robot.back(::FamilyRobot).assertTitle("Margaret Wilson")
         robot.back(::FamilyRobot).assertLovedOnesShown()
         robot.back(::HomeRobot).assertShown()
     }
 
     @Test fun systemBackPopsScreens() {
-        val robot = home.chooseFamily().openStatus("oa-2", "Arthur Patel").openTimeline()
+        val robot = home.chooseFamily().openStatus("p-2", "Arthur Patel").openTimeline()
         systemBack()
         robot.assertTitle("Arthur Patel")
         systemBack()

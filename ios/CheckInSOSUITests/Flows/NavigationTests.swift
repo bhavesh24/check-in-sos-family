@@ -11,7 +11,7 @@ final class NavigationTests: UITestCase {
     }
 
     func testBackFromFamilyScreens() {
-        let robot = home.chooseFamily().openStatus("oa-1", name: "Margaret Wilson").openTimeline()
+        let robot = home.chooseFamily().openStatus("p-1", name: "Margaret Wilson").openTimeline()
         robot.back(to: FamilyRobot.self).assertTitle("Margaret Wilson")
         robot.back(to: FamilyRobot.self).assertLovedOnesShown()
         robot.back(to: HomeRobot.self).assertShown()

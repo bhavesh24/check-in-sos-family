@@ -34,29 +34,26 @@ Defined in [`Package.swift`](Package.swift) (Swift tools 6.0, strict concurrency
 
 All entities are `Sendable` value types in [`Sources/Domain/Entities`](Sources/Domain/Entities).
 
-### People — [`People.swift`](Sources/Domain/Entities/People.swift)
+### People — [`LovedOne.swift`](Sources/Domain/Entities/LovedOne.swift)
 
 | Type | Fields | Notes |
 |---|---|---|
-| `OlderAdult` | `id`, `name`, `latestScore: Int?`, `lastCheckIn: Date?` | The person who checks in daily. `nil` score/date = never checked in. |
+| `LovedOne` | `id`, `name`, `lastCheckIn: ScoreRecord?` | Someone the user follows. `nil` = never checked in. |
+| `LovedOneStatus` | `lovedOne`, `recentScores` | What Current status shows. Scores are the last few, oldest first. |
 
-### Roles — [`Role.swift`](Sources/Domain/Entities/Role.swift)
-
-`Role`: `olderAdult`, `family` — the two Home cards.
-
-### Check-in — [`Assessment.swift`](Sources/Domain/Entities/Assessment.swift)
+### Check-in — [`CheckIn.swift`](Sources/Domain/Entities/CheckIn.swift)
 
 | Type | Values |
 |---|---|
 | `PhysicalWellbeing` | `fine`, `good`, `ill`, `verySick` |
 | `Mood` | `happy`, `pleasant`, `anxious`, `depressed` |
-| `Assessment` | `physical` + `mood` (input) |
-| `AssessmentResult` | `score`, `familyNotified` (output of `SubmitAssessment`) |
+| `CheckInAnswers` | `physical` + `mood` |
+| `CheckInResult` | `score`, `familyNotified`: what the server decided |
 
 ### History — [`ScoreRecord.swift`](Sources/Domain/Entities/ScoreRecord.swift), [`TimelineEvent.swift`](Sources/Domain/Entities/TimelineEvent.swift)
 
 - `ScoreRecord(score, date)` — one past check-in, used for the family trend chart.
-- `TimelineEvent(id, olderAdultId, date, kind)` — the per-person audit trail.
+- `TimelineEvent(id, date, kind)` — a check-in, or an alert the user got.
 - `TimelineEventKind` owns its display copy (`title`) and `severity` (`critical` / `ok`):
 
 | Kind | Title | Severity |
@@ -72,8 +69,8 @@ All entities are `Sendable` value types in [`Sources/Domain/Entities`](Sources/D
 ### Relationships
 
 ```
-OlderAdult 1 ── * ScoreRecord     (score history)
-OlderAdult 1 ── * TimelineEvent   (by olderAdultId)
+LovedOne 1 ── * ScoreRecord     (recentScores)
+LovedOne 1 ── * TimelineEvent   (fetched by personId)
 ```
 
 ---
@@ -84,7 +81,7 @@ Stateless rules in [`Sources/Domain/Services`](Sources/Domain/Services).
 
 | Service | Rule |
 |---|---|
-| [`ScoreCalculator`](Sources/Domain/Services/ScoreCalculator.swift) | **Placeholder formula.** Physical points (fine 50, good 38, ill 20, verySick 5) + mood points (happy 50, pleasant 38, anxious 18, depressed 5). Good+Pleasant = 76, Ill+Anxious = 38. `isGood` = score ≥ 70. |
+| [`ScoreThreshold`](Sources/Domain/Services/ScoreThreshold.swift) | `isGood` = score ≥ 70. Only chooses colours and copy: the server works out scores and alerts. |
 | [`TimeProvider`](Sources/Domain/Services/TimeProvider.swift) | Injectable clock: `SystemTimeProvider` (live) and `FixedTimeProvider` (tests). Not named `Clock` to avoid clashing with Swift's protocol. |
 
 ---
@@ -96,8 +93,8 @@ every method is `async throws`.
 
 | Protocol | Operations |
 |---|---|
-| `OlderAdultRepository` | `lovedOnes()`, `olderAdult(id:)`, `recordScore(…)`, `scoreHistory(…)` |
-| `TimelineRepository` | `events(olderAdultId:)`, `append(…)` |
+| `LovedOneRepository` | `lovedOnes()`, `status(personId:)`, `timeline(personId:)` |
+| `CheckInRepository` | `submit(answers)` |
 
 ---
 
@@ -105,22 +102,14 @@ every method is `async throws`.
 
 One action each, invoked with `callAsFunction`, in [`Sources/Domain/UseCases`](Sources/Domain/UseCases).
 
-### Older adult — [`OlderAdultUseCases.swift`](Sources/Domain/UseCases/OlderAdultUseCases.swift)
-
-**`SubmitAssessment`**
-1. Score the assessment with `ScoreCalculator`.
-2. `recordScore` and append a `score(n)` timeline event.
-3. If the score is below 70, append `lowScoreAlert`.
-4. Return `AssessmentResult(score, familyNotified)`.
-
-### Family — [`FamilyUseCases.swift`](Sources/Domain/UseCases/FamilyUseCases.swift)
+In [`CheckInUseCases.swift`](Sources/Domain/UseCases/CheckInUseCases.swift) and [`LovedOneUseCases.swift`](Sources/Domain/UseCases/LovedOneUseCases.swift):
 
 | Use case | Behaviour |
 |---|---|
-| `GetLovedOnes` | All older adults the family can see |
-| `GetLovedOneStatus` | One older adult (latest score + last check-in) |
-| `GetScoreHistory` | The last `limit` (7) scores, oldest first |
-| `GetTimeline` | Events, oldest first |
+| `SubmitCheckIn` | Sends the two answers; returns the score and whether family were alerted |
+| `GetLovedOnes` | Everyone the user follows |
+| `GetLovedOneStatus` | One loved one with their recent scores |
+| `GetTimeline` | Events, oldest first. Events at the same time keep their order, so a check-in comes before its alert |
 
 ---
 
@@ -130,22 +119,20 @@ In [`Sources/Data`](Sources/Data).
 
 | File | Role |
 |---|---|
-| [`MockDataSource.swift`](Sources/Data/MockDataSource.swift) | An `actor` that keeps the in-memory store: older adults, timeline events and score history. Creates IDs `event-N`. Throws `DomainError.notFound` for unknown IDs. Can later be replaced by a real backend without changing Domain or Presentation. |
-| [`Repositories.swift`](Sources/Data/Repositories.swift) | `OlderAdultRepositoryImpl`, `TimelineRepositoryImpl`: thin structs that pass calls on to the data source. |
+| [`MockDataSource.swift`](Sources/Data/MockDataSource.swift) | An `actor` that stands in for the server, built from `MockFixtures`. Every score below 70 gets an alert at the same time. Throws `DomainError.notFound` for unknown IDs. A check-in is scored but not kept yet. |
+| [`ScoreCalculator.swift`](Sources/Data/ScoreCalculator.swift) | **Placeholder formula**, used only by the mock data. Physical points (fine 50, good 38, ill 20, very sick 5) + mood points (happy 50, pleasant 38, anxious 18, depressed 5). Good+Pleasant = 76, Ill+Anxious = 38. |
+| [`Repositories.swift`](Sources/Data/Repositories.swift) | `LovedOneRepositoryImpl`, `CheckInRepositoryImpl`: thin structs that pass calls on to the data source. |
 | [`MockFixtures.swift`](Sources/Data/MockFixtures.swift) | Seed data shared with Android and `docs/screens.md`. |
 
 ### Seed data
 
-| ID | Name | Latest score |
-|---|---|---|
-| `oa-1` | Margaret Wilson (current older adult) | 76 |
-| `oa-2` | Arthur Patel | 38 |
-| `oa-3` | Edith Clarke | none |
+| ID | Name | Scores (6 days ago → today) | Time |
+|---|---|---|---|
+| `p-1` | Margaret Wilson | 72, 70, 74, 68, 73, 78, 76 | 08:00 |
+| `p-2` | Arthur Patel | 74, 71, 66, 60, 52, 45, 38 | 06:00 |
+| `p-3` | Edith Clarke | none; missed check-in alert today at 03:00 | — |
 
 - `fixedNow` = 2026-01-15T09:00:00Z. `MockDataSource(now:)` places all seed times relative to `now`.
-- Score history: 7 daily scores for Margaret (latest 76) and Arthur (falling to 38). The newest record of
-  each list sets `lastCheckIn`.
-- Margaret's seed timeline has her latest score. Arthur's has his latest score and its low score alert.
 
 ---
 

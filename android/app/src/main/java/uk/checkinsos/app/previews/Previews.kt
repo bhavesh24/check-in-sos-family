@@ -10,14 +10,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import uk.checkinsos.app.AppContainer
+import uk.checkinsos.app.designsystem.AppFlow
 import uk.checkinsos.app.designsystem.CheckInTheme
 import uk.checkinsos.app.designsystem.ChoiceTile
+import uk.checkinsos.app.designsystem.FlowTheme
 import uk.checkinsos.app.designsystem.PrimaryButton
-import uk.checkinsos.app.designsystem.RoleTheme
 import uk.checkinsos.app.designsystem.SecondaryButton
 import uk.checkinsos.app.designsystem.StepProgress
 import uk.checkinsos.app.navigation.CheckInSosRoot
-import uk.checkinsos.domain.model.Role
 
 // Compose previews live here so they stay out of coverage (`uk.checkinsos.app.previews.*` is excluded).
 
@@ -38,8 +38,8 @@ fun AppDarkPreview() {
 fun FlowThemesPreview() {
     CheckInTheme {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(24.dp)) {
-            Role.entries.forEach { role ->
-                RoleTheme(role) {
+            AppFlow.entries.forEach { flow ->
+                FlowTheme(flow) {
                     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                         StepProgress(step = 1, total = 2)
                         ChoiceTile("Good", Icons.Filled.Star, selected = true, testTag = "preview", onClick = {})

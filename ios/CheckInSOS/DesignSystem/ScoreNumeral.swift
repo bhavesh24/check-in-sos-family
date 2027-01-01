@@ -2,7 +2,7 @@ import SwiftUI
 
 /// Big score rendered like the prototype: "76/" over "100" ("—" when there is no score yet).
 struct ScoreNumeral: View {
-    @Environment(\.roleTheme) private var theme
+    @Environment(\.flowTheme) private var theme
     let score: Int?
     @ScaledMetric(relativeTo: .largeTitle) private var size: CGFloat = 72
 

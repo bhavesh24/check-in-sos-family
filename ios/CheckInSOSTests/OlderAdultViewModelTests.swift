@@ -5,101 +5,75 @@ import Testing
 
 @MainActor @Suite struct HomeViewModelTests {
     @Test func optionsMatchSpecOrderAndIds() {
-        let recorder = Recorder<Role>()
+        let recorder = Recorder<AppFlow>()
         let vm = HomeViewModel(onSelect: recorder.record)
         #expect(vm.options.map(\.title) == ["Old age adult", "Concerned family"])
         #expect(vm.options.map(\.id) == ["home.role.olderAdult", "home.role.family"])
         #expect(vm.options.map(\.description) == ["Do your daily check-in", "See how your loved ones are doing"])
-        vm.select(.family)
-        #expect(recorder.values == [.family])
+        vm.select(.lovedOnes)
+        #expect(recorder.values == [.lovedOnes])
     }
 
-    @Test func routerMapsRolesToFirstScreens() {
-        #expect(AppRouter.route(for: .olderAdult) == .assessment)
-        #expect(AppRouter.route(for: .family) == .lovedOnes)
+    @Test func routerMapsFlowsToFirstScreens() {
+        #expect(AppRouter.route(for: .aboutMe) == .assessment)
+        #expect(AppRouter.route(for: .lovedOnes) == .lovedOnes)
     }
 
     @Test func routerPushAndPopToRoot() {
         let router = AppRouter()
         router.push(.lovedOnes)
-        router.push(.status(olderAdultId: "oa-1"))
-        #expect(router.path == [.lovedOnes, .status(olderAdultId: "oa-1")])
+        router.push(.status(personId: "p-1"))
+        #expect(router.path == [.lovedOnes, .status(personId: "p-1")])
         router.popToRoot()
         #expect(router.path.isEmpty)
     }
 }
 
 @MainActor @Suite struct AssessmentViewModelTests {
-    let store = FakeStore()
-    let submitted = Recorder<AssessmentResult>()
+    let submitted = Recorder<CheckInResult>()
 
-    func makeVM() -> AssessmentViewModel {
-        AssessmentViewModel(
-            submitAssessment: SubmitAssessment(olderAdults: store, timeline: store, time: FixedTimeProvider(t0)),
-            olderAdultId: "oa-1", onSubmitted: submitted.record)
+    func makeVM(_ store: FakeStore = FakeStore(), physical: PhysicalWellbeing? = nil, mood: Mood? = nil) -> AssessmentViewModel {
+        let vm = AssessmentViewModel(submitCheckIn: SubmitCheckIn(checkIns: store), onSubmitted: submitted.record)
+        if let physical { vm.select(physical) }
+        if let mood { vm.select(mood) }
+        return vm
     }
 
     @Test func submitDisabledUntilBothSectionsAnswered() async {
-        let vm = makeVM()
+        let store = FakeStore()
+        let vm = makeVM(store)
         #expect(!vm.canSubmit)
         vm.select(PhysicalWellbeing.good)
         #expect(!vm.canSubmit)
         await vm.submit()
-        #expect(submitted.values.isEmpty)
+        #expect(await store.submitted.isEmpty)
         vm.select(Mood.pleasant)
         #expect(vm.canSubmit)
         #expect(vm.step == 1 && vm.totalSteps == 2)
     }
 
-    @Test func goodAnswersScore76WithoutNotification() async {
-        let vm = makeVM()
-        vm.select(PhysicalWellbeing.good)
-        vm.select(Mood.pleasant)
-        await vm.submit()
-        #expect(submitted.values == [AssessmentResult(score: 76, familyNotified: false)])
-        #expect(!vm.isSubmitting)
+    @Test func submitDisabledWithOnlyAMood() {
+        #expect(!makeVM(mood: .pleasant).canSubmit)
     }
 
-    @Test func unwellAnswersScore38AndNotify() async {
-        let vm = makeVM()
+    @Test func sendsTheLatestAnswersAndReportsTheResult() async {
+        let result = CheckInResult(score: 38, familyNotified: true)
+        let store = FakeStore(result: result)
+        let vm = makeVM(store, physical: .fine, mood: .happy)
         vm.select(PhysicalWellbeing.ill)
         vm.select(Mood.anxious)
         await vm.submit()
-        #expect(submitted.values == [AssessmentResult(score: 38, familyNotified: true)])
-    }
-
-    @Test func failureShowsError() async {
-        await store.setFailing(true)
-        let vm = makeVM()
-        vm.select(PhysicalWellbeing.fine)
-        vm.select(Mood.happy)
-        await vm.submit()
-        #expect(submitted.values.isEmpty)
-        #expect(vm.errorMessage == DisplayText.genericError)
-    }
-
-    @Test func submitDisabledWithOnlyAMood() {
-        let vm = makeVM()
-        vm.select(Mood.pleasant)
-        #expect(!vm.canSubmit)
-    }
-
-    @Test func savesForTheCurrentPersonOnly() async {
-        let vm = makeVM()
-        vm.select(PhysicalWellbeing.fine)
-        vm.select(Mood.happy)
-        await vm.submit()
-        #expect(await store.adults.map(\.latestScore) == [100, 38])
-        #expect(await store.events.map(\.olderAdultId) == ["oa-1"])
+        #expect(await store.submitted == [CheckInAnswers(physical: .ill, mood: .anxious)])
+        #expect(submitted.values == [result])
+        #expect(!vm.isSubmitting)
     }
 
     @Test func secondTapWhileSendingIsIgnored() async {
+        let store = FakeStore()
         await store.hold()
-        let vm = makeVM()
-        vm.select(PhysicalWellbeing.good)
-        vm.select(Mood.pleasant)
+        let vm = makeVM(store, physical: .good, mood: .pleasant)
         let first = Task { await vm.submit() }
-        while await store.waitingSaves.isEmpty { await Task.yield() }
+        while await store.waiting.isEmpty { await Task.yield() }
         #expect(vm.isSubmitting && !vm.canSubmit)
 
         let second = Task { await vm.submit() }
@@ -108,16 +82,17 @@ import Testing
         await first.value
         await second.value
         #expect(submitted.values.count == 1)
-        #expect(await store.history.count == 1)
+        #expect(await store.submitted.count == 1)
         #expect(!vm.isSubmitting && vm.canSubmit)
     }
 
     @Test func retryAfterFailureClearsTheError() async {
+        let store = FakeStore()
         await store.setFailing(true)
-        let vm = makeVM()
-        vm.select(PhysicalWellbeing.good)
-        vm.select(Mood.pleasant)
+        let vm = makeVM(store, physical: .good, mood: .pleasant)
         await vm.submit()
+        #expect(submitted.values.isEmpty)
+        #expect(vm.errorMessage == DisplayText.genericError)
         #expect(vm.canSubmit)
 
         await store.setFailing(false)

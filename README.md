@@ -31,16 +31,16 @@ finished app is [`docs/screens.md`](docs/screens.md). Day-to-day working notes f
 | Concerned family | Loved ones → Current status (score, last check-in and recent scores) → Timeline |
 
 Every screen has a back control. Multi-step flows show
-"Step N of M". Each flow is themed in the colour of the Home card that starts it (teal or
-purple), and every theme passes WCAG AA, touch targets are at least 48 pt/dp, text
+"Step N of M". Each screen takes the colour of its flow: teal for "About me" and purple for
+"Loved ones", and every theme passes WCAG AA, touch targets are at least 48 pt/dp, text
 scales with the system font size, and dark mode is supported.
 
 ### What is mocked
-- **Data:** an in-memory `MockDataSource` seeded with three older adults (Margaret Wilson 76, Arthur
-  Patel 38, Edith Clarke with no score yet) and a sample timeline. Changes
-  last until the app is killed.
-- **Notifications:** none are sent. A low score only adds "You were alerted: low score" to the timeline.
-- **Scoring:** `ScoreCalculator` is a **placeholder** formula, because none is specified yet.
+- **Data:** an in-memory `MockDataSource` seeded with three loved ones (Margaret Wilson 76, Arthur
+  Patel 38, Edith Clarke with no score yet) and a week of check-ins and alerts. Your own check-in
+  gets a score, but isn't kept yet.
+- **Notifications:** none are sent. The alerts in the timelines are part of the mock data.
+- **Scoring:** the mock data scores check-ins with a **placeholder** formula. The backend will do this later.
   It reproduces the prototype's examples (Good + Pleasant = 76, Ill + Anxious = 38).
 - **Test mode:** fresh data, a fixed clock (2026-01-15 09:00 UTC) and UTC times. This is the
   `-ui-testing` launch argument on iOS and `AppContainer.forTesting()` on Android.
@@ -71,11 +71,11 @@ this:
 
 | Layer | iOS | Android | Depends on |
 |---|---|---|---|
-| Domain: entities, repository interfaces, use cases, `ScoreCalculator` | `CheckInCore/Domain` | `:domain` | nothing |
+| Domain: entities, repository interfaces, use cases, `ScoreThreshold` | `CheckInCore/Domain` | `:domain` | nothing |
 | Data: `MockDataSource` + repository implementations | `CheckInCore/Data` | `:data` | Domain |
 | Presentation: one View + ViewModel per screen, design system, navigation | app target | `:app` | Domain (Data only in `AppContainer`) |
 
-- **Use cases** do one action each (`SubmitAssessment`, `GetLovedOnes`, `GetTimeline`, …).
+- **Use cases** do one action each (`SubmitCheckIn`, `GetLovedOnes`, `GetTimeline`, …).
 - **ViewModels never navigate.** They report outcomes, and the router maps those to screens:
   - iOS: closures, with `AppRouter` and its `[Route]` path.
   - Android: one-off events, with a Navigation Compose `NavHost` and type-safe routes.
@@ -122,8 +122,8 @@ Two **80% line-coverage gates** run on each platform. Neither threshold may be l
 
 | Gate | iOS | Android | Current |
 |---|---|---|---|
-| Overall (all tests, all layers) | merged `All.xcresult` + `scripts/check_ios_coverage.py` | Kover `koverVerify` (merged `all` variant: `:domain`, `:data`, `:app` debug) | iOS 97.1% (app target only, see below), Android 95.9% |
-| UI tests only, presentation layer | `UITests.xcresult` + `--scope presentation` | JaCoCo `uiCoverageVerify` (emulator) | iOS 97.5%, Android 97.4% |
+| Overall (all tests, all layers) | merged `All.xcresult` + `scripts/check_ios_coverage.py` | Kover `koverVerify` (merged `all` variant: `:domain`, `:data`, `:app` debug) | iOS 97.0% (app target only, see below), Android 97.2% |
+| UI tests only, presentation layer | `UITests.xcresult` + `--scope presentation` | JaCoCo `uiCoverageVerify` (emulator) | iOS 97.5%, Android 97.6% |
 
 The merged iOS bundle does not report the `CheckInCore` package, so the iOS overall gate measures the app
 target only. Domain and Data are at 100% when measured with `swift test --enable-code-coverage`.

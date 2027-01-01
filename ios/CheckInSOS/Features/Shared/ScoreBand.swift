@@ -13,7 +13,7 @@ enum ScoreBand: Equatable {
 
     init(score: Int) {
         switch score {
-        case ScoreCalculator.goodThreshold...: self = .good
+        case ScoreThreshold.good...: self = .good
         case 50...: self = .mild
         case 30...: self = .moderate
         default: self = .severe

@@ -19,7 +19,7 @@ import java.util.Locale
 
 /** Step counts for the multi-step flows (docs/screens.md). */
 object FlowSteps {
-    const val OLDER_ADULT = 2
+    const val CHECK_IN = 2
 }
 
 /** Copy shared by several screens (docs/screens.md). */

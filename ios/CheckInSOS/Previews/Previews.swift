@@ -13,7 +13,7 @@ import SwiftUI
             ScoreNumeral(score: 76)
             ScoreRing(score: 76, band: .good)
             RoleCard(title: "Concerned family", description: "See how your loved ones are doing",
-                     systemImage: "person.2.fill", tint: Theme.color(for: .family)) {}
+                     systemImage: "person.2.fill", tint: Theme.color(for: .lovedOnes)) {}
             ChoiceGrid(items: ["Good", "Ill"]) { title in
                 ChoiceTile(title: title, systemImage: "star.fill", isSelected: title == "Good") {}
             }
@@ -29,7 +29,7 @@ import SwiftUI
 #Preview("Flow themes") {
     ScrollView {
         VStack(spacing: 24) {
-            ForEach(Role.allCases, id: \.self) { role in
+            ForEach(AppFlow.allCases, id: \.self) { flow in
                 VStack(spacing: 12) {
                     StepProgress(step: 1, total: 2)
                     ChoiceGrid(items: ["Good", "Ill"]) { title in
@@ -39,7 +39,7 @@ import SwiftUI
                     Button("Primary") {}.buttonStyle(.primary)
                     Button("Secondary") {}.buttonStyle(.secondary)
                 }
-                .roleTheme(role)
+                .flowTheme(flow)
             }
         }
         .padding()

@@ -10,18 +10,15 @@ final class AppContainer {
 
     let time: any TimeProvider
     let timeZone: TimeZone
-    let currentOlderAdultId: String
 
-    private let olderAdults: any OlderAdultRepository
-    private let timeline: any TimelineRepository
+    private let lovedOnes: any LovedOneRepository
+    private let checkIns: any CheckInRepository
 
-    init(source: MockDataSource, time: any TimeProvider, timeZone: TimeZone,
-         currentOlderAdultId: String = MockFixtures.currentOlderAdultId) {
+    init(source: MockDataSource, time: any TimeProvider, timeZone: TimeZone) {
         self.time = time
         self.timeZone = timeZone
-        self.currentOlderAdultId = currentOlderAdultId
-        olderAdults = OlderAdultRepositoryImpl(source: source)
-        timeline = TimelineRepositoryImpl(source: source)
+        lovedOnes = LovedOneRepositoryImpl(source: source)
+        checkIns = CheckInRepositoryImpl(source: source)
     }
 
     /// `-ui-testing`: fresh mock data, the fixed clock and UTC times so tests are deterministic.
@@ -36,14 +33,12 @@ final class AppContainer {
 
     // MARK: ViewModels
 
-    func makeHome(onSelect: @escaping (Role) -> Void) -> HomeViewModel {
+    func makeHome(onSelect: @escaping (AppFlow) -> Void) -> HomeViewModel {
         HomeViewModel(onSelect: onSelect)
     }
 
-    func makeAssessment(onSubmitted: @escaping (AssessmentResult) -> Void) -> AssessmentViewModel {
-        AssessmentViewModel(
-            submitAssessment: SubmitAssessment(olderAdults: olderAdults, timeline: timeline, time: time),
-            olderAdultId: currentOlderAdultId, onSubmitted: onSubmitted)
+    func makeAssessment(onSubmitted: @escaping (CheckInResult) -> Void) -> AssessmentViewModel {
+        AssessmentViewModel(submitCheckIn: SubmitCheckIn(checkIns: checkIns), onSubmitted: onSubmitted)
     }
 
     func makeScore(score: Int, familyNotified: Bool, onDone: @escaping () -> Void) -> ScoreViewModel {
@@ -51,17 +46,17 @@ final class AppContainer {
     }
 
     func makeLovedOnes(onSelect: @escaping (String) -> Void) -> LovedOnesViewModel {
-        LovedOnesViewModel(getLovedOnes: GetLovedOnes(olderAdults: olderAdults), time: time, timeZone: timeZone,
+        LovedOnesViewModel(getLovedOnes: GetLovedOnes(lovedOnes: lovedOnes), time: time, timeZone: timeZone,
                            onSelect: onSelect)
     }
 
-    func makeStatus(olderAdultId: String, onTimeline: @escaping (String) -> Void) -> StatusViewModel {
-        StatusViewModel(olderAdultId: olderAdultId, getStatus: GetLovedOneStatus(olderAdults: olderAdults),
-                        getScoreHistory: GetScoreHistory(olderAdults: olderAdults), time: time, timeZone: timeZone,
-                        onTimeline: onTimeline)
+    func makeStatus(personId: String, onTimeline: @escaping (String) -> Void) -> StatusViewModel {
+        StatusViewModel(personId: personId, getStatus: GetLovedOneStatus(lovedOnes: lovedOnes),
+                        time: time, timeZone: timeZone, onTimeline: onTimeline)
     }
 
-    func makeTimeline(olderAdultId: String) -> TimelineViewModel {
-        TimelineViewModel(olderAdultId: olderAdultId, getTimeline: GetTimeline(timeline: timeline), timeZone: timeZone)
+    func makeTimeline(personId: String) -> TimelineViewModel {
+        TimelineViewModel(personId: personId, getTimeline: GetTimeline(lovedOnes: lovedOnes),
+                          time: time, timeZone: timeZone)
     }
 }

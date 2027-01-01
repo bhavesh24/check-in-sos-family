@@ -4,11 +4,11 @@ final class FamilyRobot: Robot {
     @discardableResult
     func assertLovedOnesShown() -> Self {
         assertTitle("Your loved ones")
-        XCTAssertTrue(waitFor("lovedOnes.row.oa-1").label.contains("Margaret Wilson"))
-        XCTAssertTrue(element("lovedOnes.row.oa-1").label.contains("Score 76"))
-        XCTAssertTrue(element("lovedOnes.row.oa-1").label.contains("Last check-in Today, 08:00"))
-        XCTAssertTrue(element("lovedOnes.row.oa-2").label.contains("Score 38"))
-        XCTAssertTrue(element("lovedOnes.row.oa-3").label.contains("No score yet"))
+        XCTAssertTrue(waitFor("lovedOnes.row.p-1").label.contains("Margaret Wilson"))
+        XCTAssertTrue(element("lovedOnes.row.p-1").label.contains("Score 76"))
+        XCTAssertTrue(element("lovedOnes.row.p-1").label.contains("Last check-in Today, 08:00"))
+        XCTAssertTrue(element("lovedOnes.row.p-2").label.contains("Score 38"))
+        XCTAssertTrue(element("lovedOnes.row.p-3").label.contains("No score yet"))
         return self
     }
 

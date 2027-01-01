@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// A full-width Home card: an icon badge in the role's colour, the title and description, and a chevron.
+/// A full-width Home card: an icon badge in the flow's colour, the title and description, and a chevron.
 struct RoleCard: View {
     let title: String
     let description: String
@@ -22,7 +22,7 @@ struct RoleCard: View {
                 Image(systemName: systemImage)
                     .font(.title2.weight(.semibold))
                     .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
-                    .foregroundStyle(Theme.onRole)
+                    .foregroundStyle(Theme.onFlow)
                     .frame(width: badge, height: badge)
                     .background(tint, in: Circle())
                 VStack(alignment: .leading, spacing: 4) {

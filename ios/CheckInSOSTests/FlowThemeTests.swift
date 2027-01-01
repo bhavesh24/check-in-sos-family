@@ -1,24 +1,23 @@
-import Domain
 import Foundation
 import Testing
 @testable import CheckInSOS
 
-/// Flow themes (docs/screens.md, "Flow themes"): each screen takes its Home card's role colour.
-@Suite struct RoleThemeTests {
-    @Test func routesMapToTheirFlowRole() {
-        #expect([Route.assessment, .score(score: 76, familyNotified: false)].map(\.role) == [.olderAdult, .olderAdult])
-        #expect([Route.lovedOnes, .status(olderAdultId: "oa-1"), .timeline(olderAdultId: "oa-1")].map(\.role)
-            == [.family, .family, .family])
+/// Flow themes (docs/screens.md, "Flow themes"): each screen takes its flow's colours.
+@Suite struct FlowThemeTests {
+    @Test func routesBelongToTheirFlow() {
+        #expect([Route.assessment, .score(score: 76, familyNotified: false)].map(\.flow) == [.aboutMe, .aboutMe])
+        #expect([Route.lovedOnes, .status(personId: "p-1"), .timeline(personId: "p-1")].map(\.flow)
+            == [.lovedOnes, .lovedOnes, .lovedOnes])
     }
 
     @Test func homeBadgeUsesTheFlowPrimary() {
-        #expect(RoleTheme.forRole(.family).primaryHex == HexPair(light: 0x6941C6, dark: 0xB692F6))
-        #expect(RoleTheme.forRole(.olderAdult).primaryHex == HexPair(light: 0x0F766E, dark: 0x2DD4BF))
+        #expect(FlowTheme.forFlow(.lovedOnes).primaryHex == HexPair(light: 0x6941C6, dark: 0xB692F6))
+        #expect(FlowTheme.forFlow(.aboutMe).primaryHex == HexPair(light: 0x0F766E, dark: 0x2DD4BF))
     }
 
-    @Test(arguments: Role.allCases)
-    func everyThemePassesAAContrast(role: Role) {
-        let theme = RoleTheme.forRole(role)
+    @Test(arguments: AppFlow.allCases)
+    func everyThemePassesAAContrast(flow: AppFlow) {
+        let theme = FlowTheme.forFlow(flow)
         let background = HexPair(light: 0xFFFFFF, dark: 0x0B1214)
         for dark in [false, true] {
             func hex(_ pair: HexPair) -> UInt32 { dark ? pair.dark : pair.light }

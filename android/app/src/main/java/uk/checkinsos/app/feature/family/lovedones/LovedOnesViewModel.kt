@@ -15,14 +15,14 @@ class LovedOnesViewModel(
 ) :
     FlowViewModel<LovedOnesUiState, LovedOnesViewModel.Event>(LovedOnesUiState()) {
 
-    data class Event(val olderAdultId: String)
+    data class Event(val personId: String)
 
     fun load() {
         viewModelScope.launch {
             try {
                 val list = getLovedOnes()
                 val now = time.now()
-                val texts = list.associate { it.id to DisplayText.lastCheckIn(it.lastCheckIn, now, zone) }
+                val texts = list.associate { it.id to DisplayText.lastCheckIn(it.lastCheckIn?.date, now, zone) }
                 setState { it.copy(lovedOnes = list, checkInTexts = texts, errorMessage = null) }
             } catch (e: Exception) {
                 setState { it.copy(errorMessage = DisplayText.GENERIC_ERROR) }
@@ -30,5 +30,5 @@ class LovedOnesViewModel(
         }
     }
 
-    fun select(olderAdultId: String) = send(Event(olderAdultId))
+    fun select(personId: String) = send(Event(personId))
 }

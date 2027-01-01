@@ -37,7 +37,7 @@ MainActivity
         └── CheckInTheme
             └── AppNavHost → NavHost(startDestination = Routes.Home)
                 ├── composable<Routes.Home>                 ← root, base theme
-                └── themed<Route>(role) { XScreen(…) }      ← RoleTheme(role) around each flow screen
+                └── themed<Route>(flow) { XScreen(…) }      ← FlowTheme(flow) around each flow screen
 ```
 
 ### Navigation model
@@ -49,7 +49,7 @@ MainActivity
 - `popBackStack<Routes.Home>` ends a flow.
 - ViewModels are scoped to their back-stack entry and built with `viewModel { container.makeX(…) }`;
   route arguments come from `entry.toRoute<T>()`.
-- `Routes.forRole(role)` gives the first screen of each Home card.
+- `Routes.forFlow(flow)` gives the first screen of each Home card.
 
 ### Screen pattern
 
@@ -109,9 +109,9 @@ and `XViewModel.kt`.
 
 | Screen | Package | Hierarchy | Event → navigation |
 |---|---|---|---|
-| Home | [`feature/home`](src/main/java/uk/checkinsos/app/feature/home) | "Are you" heading → 2 × `RoleCard` | `onSelect(role)` → `navigate(Routes.forRole(role))` |
+| Home | [`feature/home`](src/main/java/uk/checkinsos/app/feature/home) | "Are you" heading → 2 × `RoleCard` | `onSelect(flow)` → `navigate(Routes.forFlow(flow))` |
 
-### 3.2 Older adult (2 steps, teal)
+### 3.2 About me (2 steps, teal)
 
 ```
 Home ─► Assessment ─► Score ─► (Done) Home
@@ -119,7 +119,7 @@ Home ─► Assessment ─► Score ─► (Done) Home
 
 | Screen | Package | Hierarchy | Use case → navigation |
 |---|---|---|---|
-| Assessment (1/2) | [`olderadult/assessment`](src/main/java/uk/checkinsos/app/feature/olderadult/assessment) | 2 × `ChoiceGrid` of `ChoiceTile` (physical, mood); Submit | `SubmitAssessment` → `Routes.Score(score, familyNotified)` |
+| Assessment (1/2) | [`olderadult/assessment`](src/main/java/uk/checkinsos/app/feature/olderadult/assessment) | 2 × `ChoiceGrid` of `ChoiceTile` (physical, mood); Submit | `SubmitCheckIn` → `Routes.Score(score, familyNotified)` |
 | Score (2/2) | [`olderadult/score`](src/main/java/uk/checkinsos/app/feature/olderadult/score) | `ScoreRing` (coloured by `ScoreBand`), reassurance and "family notified" `MessageText`s; Done | Done → `popBackStack<Routes.Home>` |
 
 ### 3.3 Family (purple)
@@ -131,14 +131,14 @@ Home ─► LovedOnes ─► Status ─► Timeline
 | Screen | Package | Hierarchy | Use case → navigation |
 |---|---|---|---|
 | Loved ones | [`family/lovedones`](src/main/java/uk/checkinsos/app/feature/family/lovedones) | `GroupedList` of `PersonRow` | `GetLovedOnes`; tap a row → `Routes.Status(id)` |
-| Status | [`family/status`](src/main/java/uk/checkinsos/app/feature/family/status) | `ScoreRing` (or `ScoreNumeral` when there's no score) + last check-in label; `ScoreTrendChart`; Timeline button | `GetLovedOneStatus`, `GetScoreHistory`; Timeline → `Routes.Timeline(id)` |
+| Status | [`family/status`](src/main/java/uk/checkinsos/app/feature/family/status) | `ScoreRing` (or `ScoreNumeral` when there's no score) + last check-in label; `ScoreTrendChart`; Timeline button | `GetLovedOneStatus`; Timeline → `Routes.Timeline(id)` |
 | Timeline | [`family/timeline`](src/main/java/uk/checkinsos/app/feature/family/timeline) | `TimelineRow` list (coloured by severity); `MessageText` when empty | `GetTimeline` |
 
 ### Shared presentation types — [`feature/shared`](src/main/java/uk/checkinsos/app/feature/shared)
 
 | Type | File | Purpose |
 |---|---|---|
-| `FlowSteps` | same | Step counts: older adult 2 |
+| `FlowSteps` | same | Step counts: check-in 2 |
 | `DisplayText` | same | Shared copy: score text, "Today, 08:00" dates, initials, generic error |
 | `FlowViewModel`, `EventEffect` | same | ViewModel base (state + event channel) and the composable that collects events |
 | `ScoreBand` | [`ScoreBand.kt`](src/main/java/uk/checkinsos/app/feature/shared/ScoreBand.kt) | good / mild / moderate / severe |
@@ -155,14 +155,14 @@ Home ─► LovedOnes ─► Status ─► Timeline
 | Controls | `RoleCard` · `ChoiceTile`, `ChoiceGrid` · `PrimaryButton`, `SecondaryButton` (`Buttons.kt`) |
 | Data display | `ScoreRing` · `ScoreNumeral` · `ScorePill` · `ScoreTrendChart` · `PersonRow` · `InitialsAvatar` |
 | Status | `StepProgress` |
-| Theming | `AppColors`, `Dimens`, `AppTheme`, `CheckInTheme`, `RoleTheme` (`Theme.kt`) |
+| Theming | `AppColors`, `Dimens`, `AppTheme`, `CheckInTheme`, `AppFlow`, `FlowTheme` (`Theme.kt`) |
 
 ### Theming
 
-- `AppColors` holds the colour tokens (text, background, status colours, role colours) in light and dark
+- `AppColors` holds the colour tokens (text, background, status colours, flow colours) in light and dark
   sets; `Dimens` holds spacing, corner radius and the minimum touch target.
 - `CheckInTheme` picks light or dark `AppColors` and maps them onto a Material 3 colour scheme.
-- `RoleTheme(role)` swaps in `colors.forFlow(role)`: teal for older adult and purple for family. `AppNavHost` wraps every flow destination in it via `themed<Route>(role)`.
+- `FlowTheme(flow)` swaps in `colors.forFlow(flow)`: teal for "About me" and purple for "Loved ones". `AppNavHost` wraps every flow destination in it via `themed<Route>(flow)`.
 - Components read `AppTheme.colors` (a `CompositionLocal`). **Never use a fixed teal `primary` inside a
   component.**
 
@@ -175,7 +175,7 @@ Test sources live under `src/test/kotlin`, `src/sharedTest/kotlin` and (via sour
 | Suite | Location | What it checks |
 |---|---|---|
 | ViewModel unit tests | `src/test/.../viewmodel`, fakes in `src/test/.../fakes/FakeStore.kt` | State changes and emitted events, without any navigation |
-| Screen tests (Robolectric) | `src/test/.../screen/ScreenContentTest.kt`, `designsystem/RoleThemeTest.kt` | Stateless `XContent` rendering and theming |
+| Screen tests (Robolectric) | `src/test/.../screen/ScreenContentTest.kt`, `designsystem/FlowThemeTest.kt` | Stateless `XContent` rendering and theming |
 | UI flows | `src/sharedTest/.../flows` | Each role's flow end to end, plus navigation; compiled into both `test` (Robolectric, counts for Kover) and `androidTest` (emulator, JaCoCo, ATF checks via `enableAccessibilityChecks()`). Landscape: `src/test/.../flows/LandscapeFlowTest.kt` |
 | Robots | `src/sharedTest/.../robots` | Page objects; `Robot.kt` holds the shared finders and actions |
 
@@ -189,7 +189,7 @@ Gate: UI tests alone must cover ≥ 80% of `feature.**`, `designsystem.**` and `
 1. Specify it in [`docs/screens.md`](../../docs/screens.md) first, and build the same screen on iOS.
 2. Create `feature/<flow>/<screen>/` with `XScreen.kt` (`XScreen` + stateless `XContent`), `XUiState.kt`
    and `XViewModel.kt` extending `FlowViewModel<XUiState, Event>`.
-3. Add a `@Serializable` route to `Routes`, and register it in `AppNavHost` with `themed<Route>(role)`,
+3. Add a `@Serializable` route to `Routes`, and register it in `AppNavHost` with `themed<Route>(flow)`,
    mapping its events onto the back stack.
 4. Add a `makeX` factory to `AppContainer`. It must not take navigation callbacks.
 5. Build the screen from `FlowScreen` and existing components, and give every control its test tag.

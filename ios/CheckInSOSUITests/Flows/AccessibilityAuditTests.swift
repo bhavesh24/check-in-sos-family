@@ -13,7 +13,7 @@ final class AccessibilityAuditTests: UITestCase {
     func testFamilyScreens() {
         let robot = home.chooseFamily().assertLovedOnesShown()
         robot.audit()
-        robot.openStatus("oa-2", name: "Arthur Patel").audit()
+        robot.openStatus("p-2", name: "Arthur Patel").audit()
         robot.openTimeline().audit()
     }
 }

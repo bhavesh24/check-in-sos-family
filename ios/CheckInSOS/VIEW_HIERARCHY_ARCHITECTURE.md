@@ -33,14 +33,14 @@ CheckInSOSApp
         └── NavigationStack(path: $router.path)
             ├── HomeView                                  ← root
             └── .navigationDestination(for: Route.self)
-                └── screen(route).roleTheme(route.role)   ← one screen per Route
+                └── screen(route).flowTheme(route.flow)   ← one screen per Route
 ```
 
 ### Navigation model
 
 - ViewModels **never** see the router. They report outcomes through closures (`onSubmitted`, `onSelect`,
   `onDone`, …), and `RootView.screen(_:)` maps each one onto `push` or `popToRoot`.
-- `Route.role` gives the theme for the flow: every screen after a Home card uses that card's colour.
+- `Route.flow` says which `AppFlow` a screen belongs to, and so which colours it uses.
 
 ### Screen pattern
 
@@ -84,9 +84,9 @@ FlowScreen
 
 | Screen | Files | Hierarchy | Outcome |
 |---|---|---|---|
-| Home | [`HomeView`](Features/Home/HomeView.swift) · [`HomeViewModel`](Features/Home/HomeViewModel.swift) | "Are you" header → 2 × `RoleCard` | `onSelect(role)` → push `AppRouter.route(for:)` |
+| Home | [`HomeView`](Features/Home/HomeView.swift) · [`HomeViewModel`](Features/Home/HomeViewModel.swift) | "Are you" header → 2 × `RoleCard` | `onSelect(flow)` → push `AppRouter.route(for:)` |
 
-### 3.2 Older adult (2 steps, teal)
+### 3.2 About me (2 steps, teal)
 
 ```
 Home ─► Assessment ─► Score ─► (Done) Home
@@ -94,7 +94,7 @@ Home ─► Assessment ─► Score ─► (Done) Home
 
 | Screen | Files | Hierarchy | Use case → outcome |
 |---|---|---|---|
-| Assessment (1/2) | [`AssessmentView`](Features/OlderAdult/Assessment/AssessmentView.swift) · [`AssessmentViewModel`](Features/OlderAdult/Assessment/AssessmentViewModel.swift) | 2 × `ChoiceGrid` of `ChoiceTile` (physical, mood) | `SubmitAssessment` → push `.score` |
+| Assessment (1/2) | [`AssessmentView`](Features/OlderAdult/Assessment/AssessmentView.swift) · [`AssessmentViewModel`](Features/OlderAdult/Assessment/AssessmentViewModel.swift) | 2 × `ChoiceGrid` of `ChoiceTile` (physical, mood) | `SubmitCheckIn` → push `.score` |
 | Score (2/2) | [`ScoreView`](Features/OlderAdult/Score/ScoreView.swift) · [`ScoreViewModel`](Features/OlderAdult/Score/ScoreViewModel.swift) | `ScoreRing` (coloured by `ScoreBand`), reassurance and "family notified" `MessageText`s | Done → pop to root |
 
 ### 3.3 Family (purple)
@@ -106,14 +106,14 @@ Home ─► LovedOnes ─► Status ─► Timeline
 | Screen | Files | Hierarchy | Use case → outcome |
 |---|---|---|---|
 | Loved ones | [`LovedOnesView`](Features/Family/LovedOnes/LovedOnesView.swift) · [`LovedOnesViewModel`](Features/Family/LovedOnes/LovedOnesViewModel.swift) | `GroupedList` of `PersonRow` | `GetLovedOnes`; tap a row → push `.status(id)` |
-| Status | [`StatusView`](Features/Family/Status/StatusView.swift) · [`StatusViewModel`](Features/Family/Status/StatusViewModel.swift) | `ScoreRing` (or `ScoreNumeral` when there's no score) + last check-in label; `ScoreTrendChart` | `GetLovedOneStatus`, `GetScoreHistory`; push `.timeline` |
+| Status | [`StatusView`](Features/Family/Status/StatusView.swift) · [`StatusViewModel`](Features/Family/Status/StatusViewModel.swift) | `ScoreRing` (or `ScoreNumeral` when there's no score) + last check-in label; `ScoreTrendChart` | `GetLovedOneStatus`; push `.timeline` |
 | Timeline | [`TimelineView`](Features/Family/Timeline/TimelineView.swift) · [`TimelineViewModel`](Features/Family/Timeline/TimelineViewModel.swift) | `TimelineRow` list (coloured by severity); `MessageText` when empty | `GetTimeline` |
 
 ### Shared presentation types — [`Features/Shared`](Features/Shared)
 
 | Type | File | Purpose |
 |---|---|---|
-| `FlowSteps` | same | Step counts: older adult 2 |
+| `FlowSteps` | same | Step counts: check-in 2 |
 | `DisplayText` | same | Shared copy: score text, "Today, 08:00" dates, initials, generic error |
 | `ScoreBand` | [`ScoreBand.swift`](Features/Shared/ScoreBand.swift) | good / mild / moderate / severe |
 
@@ -129,15 +129,15 @@ Home ─► LovedOnes ─► Status ─► Timeline
 | Controls | [`RoleCard`](DesignSystem/RoleCard.swift) · [`ChoiceTile`, `ChoiceGrid`](DesignSystem/ChoiceTile.swift) · [`.primary` / `.secondary` button styles](DesignSystem/Buttons.swift) · [`withBackButton()`](DesignSystem/BackNavigation.swift) |
 | Data display | [`ScoreRing`](DesignSystem/ScoreRing.swift) · [`ScoreNumeral`](DesignSystem/ScoreNumeral.swift) · [`ScorePill`](DesignSystem/ScorePill.swift) · [`ScoreTrendChart`](DesignSystem/ScoreTrendChart.swift) · [`PersonRow`](DesignSystem/PersonRow.swift) · [`InitialsAvatar`](DesignSystem/InitialsAvatar.swift) |
 | Status | [`StepProgress`](DesignSystem/StepProgress.swift) · [`ErrorBanner`](DesignSystem/ErrorBanner.swift) |
-| Theming | [`Theme`, `RoleTheme`, `HexPair`](DesignSystem/Theme.swift) |
+| Theming | [`Theme`, `AppFlow`, `FlowTheme`, `HexPair`](DesignSystem/Theme.swift) |
 
 ### Theming
 
 - `Theme` holds the static tokens: text colours, spacing, corner radius, minimum touch target and status colours.
-- `RoleTheme.forRole(_:)` gives each role's `primary`, `onPrimary` and `surfaceTint` as light/dark `HexPair`s:
-  teal for older adult and purple for family.
-- `RootView` applies `.roleTheme(route.role)` to every destination. Components read
-  `@Environment(\.roleTheme)`. **Never use a fixed teal `primary` inside a component.**
+- `FlowTheme.forFlow(_:)` gives each flow's `primary`, `onPrimary` and `surfaceTint` as light/dark `HexPair`s:
+  teal for "About me" and purple for "Loved ones".
+- `RootView` applies `.flowTheme(route.flow)` to every destination. Components read
+  `@Environment(\.flowTheme)`. **Never use a fixed teal `primary` inside a component.**
 
 ---
 
@@ -158,7 +158,7 @@ Gate: UI tests alone must cover ≥ 80% of `Features/`, `DesignSystem/` and `App
 
 1. Specify it in [`docs/screens.md`](../../docs/screens.md) first, and build the same screen on Android.
 2. Create `Features/<Flow>/<Screen>/<Screen>View.swift` and `<Screen>ViewModel.swift`.
-3. Add a `Route` case, give it a `role`, and map it in `RootView.screen(_:)`.
+3. Add a `Route` case, give it a `flow`, and map it in `RootView.screen(_:)`.
 4. Add a `make<Screen>` factory to `AppContainer` that takes outcome closures. It must not take the router.
 5. Build the screen from `FlowScreen` and existing components, and give every control its test ID.
 6. Put its `#Preview` in [`Previews/Previews.swift`](Previews/Previews.swift), then add ViewModel tests

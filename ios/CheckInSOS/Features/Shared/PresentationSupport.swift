@@ -2,7 +2,7 @@ import Foundation
 
 /// Step counts for the multi-step flows (docs/screens.md).
 enum FlowSteps {
-    static let olderAdult = 2
+    static let checkIn = 2
 }
 
 /// Copy shared by several screens (docs/screens.md).
