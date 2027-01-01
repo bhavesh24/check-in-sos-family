@@ -21,12 +21,14 @@ import Testing
         let result = try await submit(olderAdultId: "oa-1", assessment: Assessment(physical: .ill, mood: .anxious))
         #expect(result == AssessmentResult(score: 38, familyNotified: true))
         #expect(await store.kinds() == [.score(38), .lowScoreAlert])
+        #expect(await store.events.map(\.date) == [t0, t0])
     }
 
     @Test func unknownOlderAdultThrows() async {
         await #expect(throws: DomainError.notFound("nope")) {
             try await submit(olderAdultId: "nope", assessment: Assessment(physical: .fine, mood: .happy))
         }
+        #expect(await store.events.isEmpty)
     }
 }
 
@@ -39,7 +41,7 @@ import Testing
     }
 
     @Test func scoreHistoryIsTheLatestSevenOldestFirst() async throws {
-        for day in (0..<9).reversed() {
+        for day in 0..<9 { // stored newest first, so the use case has to sort
             try await store.recordScore(olderAdultId: "oa-1", score: 60 + day, at: t0.addingTimeInterval(-Double(day) * 86_400))
         }
         let history = try await GetScoreHistory(olderAdults: store)(olderAdultId: "oa-1")

@@ -3,6 +3,8 @@ import Foundation
 import Testing
 @testable import CheckInSOS
 
+private let tokyo = TimeZone(identifier: "Asia/Tokyo")!
+
 @MainActor @Suite struct LovedOnesViewModelTests {
     let store = FakeStore(adults: [
         adult("oa-1", "Margaret Wilson", score: 76, lastCheckIn: t0.addingTimeInterval(-3600)),
@@ -11,9 +13,9 @@ import Testing
         adult("oa-3", "Edith Clarke", score: nil),
     ])
 
-    func makeVM(onSelect: @escaping (String) -> Void = { _ in }) -> LovedOnesViewModel {
+    func makeVM(timeZone: TimeZone = .gmt, onSelect: @escaping (String) -> Void = { _ in }) -> LovedOnesViewModel {
         LovedOnesViewModel(getLovedOnes: GetLovedOnes(olderAdults: store), time: FixedTimeProvider(t0),
-                           timeZone: TimeZone(identifier: "UTC")!, onSelect: onSelect)
+                           timeZone: timeZone, onSelect: onSelect)
     }
 
     @Test func loadsRowsAndSelects() async {
@@ -35,16 +37,35 @@ import Testing
         await vm.load()
         #expect(vm.errorMessage == DisplayText.genericError)
     }
+
+    @Test func failedReloadKeepsTheListUntilOneSucceeds() async {
+        let vm = makeVM()
+        await vm.load()
+        await store.setFailing(true)
+        await vm.load()
+        #expect(vm.errorMessage == DisplayText.genericError)
+        #expect(vm.lovedOnes.count == 4)
+
+        await store.setFailing(false)
+        await vm.load()
+        #expect(vm.errorMessage == nil)
+    }
+
+    @Test func timesUseThePhonesTimeZone() async {
+        let vm = makeVM(timeZone: tokyo)
+        await vm.load()
+        #expect(vm.subtitle(for: vm.lovedOnes[0]) == "Last check-in Today, 17:00")
+    }
 }
 
 @MainActor @Suite struct StatusViewModelTests {
     let store = FakeStore()
     let timeline = Recorder<String>()
 
-    func makeVM(_ id: String = "oa-1") -> StatusViewModel {
+    func makeVM(_ id: String = "oa-1", timeZone: TimeZone = .gmt) -> StatusViewModel {
         StatusViewModel(olderAdultId: id, getStatus: GetLovedOneStatus(olderAdults: store),
                         getScoreHistory: GetScoreHistory(olderAdults: store), time: FixedTimeProvider(t0),
-                        timeZone: TimeZone(identifier: "UTC")!, onTimeline: timeline.record)
+                        timeZone: timeZone, onTimeline: timeline.record)
     }
 
     @Test func loadsStatus() async {
@@ -68,6 +89,28 @@ import Testing
         #expect(vm.band == .mild)
         #expect(vm.showsTrend && vm.history.map(\.score) == [72, 64])
         #expect(vm.trendAccessibilityText == "Recent check-ins: 72, 64")
+    }
+
+    @Test func oneScoreShowsItsTimeButNoTrend() async throws {
+        try await store.recordScore(olderAdultId: "oa-1", score: 72, at: t0.addingTimeInterval(-3600))
+        let vm = makeVM(timeZone: tokyo)
+        await vm.load()
+        #expect(vm.history.count == 1 && !vm.showsTrend)
+        #expect(vm.lastCheckInText == "Last check-in Today, 17:00")
+    }
+
+    @Test func failedReloadKeepsTheStatusUntilOneSucceeds() async throws {
+        try await store.recordScore(olderAdultId: "oa-1", score: 72, at: t0)
+        let vm = makeVM()
+        await vm.load()
+        await store.setFailing(true)
+        await vm.load()
+        #expect(vm.errorMessage == DisplayText.genericError)
+        #expect(vm.title == "Margaret Wilson" && vm.history.count == 1)
+
+        await store.setFailing(false)
+        await vm.load()
+        #expect(vm.errorMessage == nil)
     }
 
     @Test func navigationIntents() {
@@ -111,5 +154,21 @@ import Testing
         let failing = TimelineViewModel(olderAdultId: "oa-3", getTimeline: GetTimeline(timeline: store), timeZone: .gmt)
         await failing.load()
         #expect(failing.errorMessage == DisplayText.genericError)
+        #expect(!failing.isEmpty) // an error is not "No events yet"
+    }
+
+    @Test func failedReloadKeepsTheEventsUntilOneSucceeds() async throws {
+        let store = FakeStore()
+        _ = try await store.append(olderAdultId: "oa-2", kind: .score(38), date: t0)
+        let vm = TimelineViewModel(olderAdultId: "oa-2", getTimeline: GetTimeline(timeline: store), timeZone: tokyo)
+        await vm.load()
+        await store.setFailing(true)
+        await vm.load()
+        #expect(vm.errorMessage == DisplayText.genericError)
+        #expect(vm.rows.map(\.time) == ["18:00"]) // the phone's time zone, on a 24-hour clock
+
+        await store.setFailing(false)
+        await vm.load()
+        #expect(vm.errorMessage == nil)
     }
 }

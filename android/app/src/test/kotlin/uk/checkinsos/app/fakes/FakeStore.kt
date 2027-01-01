@@ -1,5 +1,6 @@
 package uk.checkinsos.app.fakes
 
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
@@ -34,6 +35,9 @@ class FakeStore(
     val history = mutableListOf<ScoreRecord>()
     var failing = false
 
+    /** When set, every save waits for it, to test a screen while it is sending. */
+    var saveGate: CompletableDeferred<Unit>? = null
+
     val kinds: List<TimelineEventKind> get() = events.map { it.kind }
 
     private fun check() {
@@ -46,6 +50,7 @@ class FakeStore(
         return adults.firstOrNull { it.id == id } ?: throw DomainException.NotFound(id)
     }
     override suspend fun recordScore(olderAdultId: String, score: Int, date: Instant) {
+        saveGate?.await()
         val updated = olderAdult(olderAdultId).copy(latestScore = score, lastCheckIn = date)
         adults[adults.indexOfFirst { it.id == olderAdultId }] = updated
         history.add(ScoreRecord(score, date))

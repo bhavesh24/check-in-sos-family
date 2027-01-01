@@ -1,4 +1,5 @@
 import Domain
+import Foundation
 import Testing
 @testable import CheckInSOS
 
@@ -77,6 +78,54 @@ import Testing
         #expect(vm.errorMessage == DisplayText.genericError)
     }
 
+    @Test func submitDisabledWithOnlyAMood() {
+        let vm = makeVM()
+        vm.select(Mood.pleasant)
+        #expect(!vm.canSubmit)
+    }
+
+    @Test func savesForTheCurrentPersonOnly() async {
+        let vm = makeVM()
+        vm.select(PhysicalWellbeing.fine)
+        vm.select(Mood.happy)
+        await vm.submit()
+        #expect(await store.adults.map(\.latestScore) == [100, 38])
+        #expect(await store.events.map(\.olderAdultId) == ["oa-1"])
+    }
+
+    @Test func secondTapWhileSendingIsIgnored() async {
+        await store.hold()
+        let vm = makeVM()
+        vm.select(PhysicalWellbeing.good)
+        vm.select(Mood.pleasant)
+        let first = Task { await vm.submit() }
+        while await store.waitingSaves.isEmpty { await Task.yield() }
+        #expect(vm.isSubmitting && !vm.canSubmit)
+
+        let second = Task { await vm.submit() }
+        await Task.yield()
+        await store.release()
+        await first.value
+        await second.value
+        #expect(submitted.values.count == 1)
+        #expect(await store.history.count == 1)
+        #expect(!vm.isSubmitting && vm.canSubmit)
+    }
+
+    @Test func retryAfterFailureClearsTheError() async {
+        await store.setFailing(true)
+        let vm = makeVM()
+        vm.select(PhysicalWellbeing.good)
+        vm.select(Mood.pleasant)
+        await vm.submit()
+        #expect(vm.canSubmit)
+
+        await store.setFailing(false)
+        await vm.submit()
+        #expect(vm.errorMessage == nil)
+        #expect(submitted.values.count == 1)
+    }
+
     @Test func answerCopyAndTestIds() {
         #expect(PhysicalWellbeing.allCases.map(\.title) == ["Fine", "Good", "Ill", "Very sick"])
         #expect(PhysicalWellbeing.verySick.testID == "assessment.physical.verySick")
@@ -103,7 +152,18 @@ import Testing
         #expect(done.values.count == 1)
     }
 
+    @Test func checkInTimesUseLocalDaysAndThe24HourClock() {
+        func text(_ hoursBefore: Double, _ zone: TimeZone = .gmt) -> String {
+            DisplayText.checkIn(t0.addingTimeInterval(-hoursBefore * 3600), now: t0, timeZone: zone)
+        }
+        // Now is 15 Jan, 09:00 UTC (18:00 in Tokyo).
+        #expect(text(18) == "Yesterday, 15:00") // under 24 hours ago, but the day before
+        #expect(text(42) == "13 Jan, 15:00")
+        #expect(text(17, TimeZone(identifier: "Asia/Tokyo")!) == "Today, 01:00") // still 14 Jan in UTC
+    }
+
     @Test func sharedCopy() {
+        #expect(DisplayText.genericError == "Something went wrong. Please try again.")
         #expect(DisplayText.score(76) == "Score 76")
         #expect(DisplayText.score(nil) == "No score yet")
         #expect(DisplayText.initials("Margaret Wilson") == "MW")
