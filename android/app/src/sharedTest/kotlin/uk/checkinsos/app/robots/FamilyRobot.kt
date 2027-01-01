@@ -6,10 +6,10 @@ import androidx.compose.ui.test.junit4.ComposeTestRule
 class FamilyRobot(rule: ComposeTestRule) : Robot(rule) {
     fun assertLovedOnesShown() = apply {
         assertTitle("Your loved ones")
-        waitFor("lovedOnes.row.oa-1").assertTextContains("Margaret Wilson").assertTextContains("Score 76")
+        waitFor("lovedOnes.row.p-1").assertTextContains("Margaret Wilson").assertTextContains("Score 76")
             .assertTextContains("Last check-in Today, 08:00")
-        waitFor("lovedOnes.row.oa-2").assertTextContains("Score 38")
-        waitFor("lovedOnes.row.oa-3").assertTextContains("No score yet")
+        waitFor("lovedOnes.row.p-2").assertTextContains("Score 38")
+        waitFor("lovedOnes.row.p-3").assertTextContains("No score yet")
     }
 
     fun openStatus(id: String, name: String) = apply {
@@ -32,7 +32,7 @@ class FamilyRobot(rule: ComposeTestRule) : Robot(rule) {
         assertTitle("Timeline")
     }
 
-    /** Each event as (copy, HH:mm), oldest first. */
+    /** Each event as (copy, when), oldest first. */
     fun assertTimeline(events: List<Pair<String, String>>) = apply {
         events.forEachIndexed { index, (title, time) -> assertText("timeline.event.$index", title, time) }
         assertMissing("timeline.event.${events.size}")

@@ -2,58 +2,37 @@ import Foundation
 import Testing
 @testable import Domain
 
-@Suite struct SubmitAssessmentTests {
-    let store = FakeStore(adults: [adult("oa-1", "Margaret", score: nil)])
-    var submit: SubmitAssessment {
-        SubmitAssessment(olderAdults: store, timeline: store, time: FixedTimeProvider(t0))
-    }
-
-    @Test func goodScoreDoesNotNotify() async throws {
-        let result = try await submit(olderAdultId: "oa-1", assessment: Assessment(physical: .good, mood: .pleasant))
-        #expect(result == AssessmentResult(score: 76, familyNotified: false))
-        #expect(try await store.olderAdult(id: "oa-1").latestScore == 76)
-        #expect(try await store.olderAdult(id: "oa-1").lastCheckIn == t0)
-        #expect(await store.history == [ScoreRecord(score: 76, date: t0)])
-        #expect(await store.kinds() == [.score(76)])
-    }
-
-    @Test func lowScoreAlertsFamily() async throws {
-        let result = try await submit(olderAdultId: "oa-1", assessment: Assessment(physical: .ill, mood: .anxious))
-        #expect(result == AssessmentResult(score: 38, familyNotified: true))
-        #expect(await store.kinds() == [.score(38), .lowScoreAlert])
-        #expect(await store.events.map(\.date) == [t0, t0])
-    }
-
-    @Test func unknownOlderAdultThrows() async {
-        await #expect(throws: DomainError.notFound("nope")) {
-            try await submit(olderAdultId: "nope", assessment: Assessment(physical: .fine, mood: .happy))
-        }
-        #expect(await store.events.isEmpty)
+@Suite struct SubmitCheckInTests {
+    @Test func sendsTheAnswersAndReturnsWhatTheServerDecided() async throws {
+        let store = FakeStore(result: CheckInResult(score: 38, familyNotified: true))
+        let answers = CheckInAnswers(physical: .ill, mood: .anxious)
+        #expect(try await SubmitCheckIn(checkIns: store)(answers) == CheckInResult(score: 38, familyNotified: true))
+        #expect(await store.submitted == [answers])
     }
 }
 
-@Suite struct FamilyUseCaseTests {
-    let store = FakeStore(adults: [adult("oa-1", "Margaret", score: 76), adult("oa-2", "Arthur", score: 38)])
+@Suite struct LovedOneUseCaseTests {
+    static let margaret = LovedOneStatus(
+        lovedOne: LovedOne(id: "p-1", name: "Margaret", lastCheckIn: ScoreRecord(score: 76, date: t0)),
+        recentScores: [ScoreRecord(score: 76, date: t0)])
+    static let arthur = LovedOneStatus(lovedOne: LovedOne(id: "p-2", name: "Arthur", lastCheckIn: nil), recentScores: [])
 
     @Test func lovedOnesAndStatus() async throws {
-        #expect(try await GetLovedOnes(olderAdults: store)().map(\.id) == ["oa-1", "oa-2"])
-        #expect(try await GetLovedOneStatus(olderAdults: store)(olderAdultId: "oa-2").latestScore == 38)
+        let store = FakeStore(statuses: [Self.margaret, Self.arthur])
+        #expect(try await GetLovedOnes(lovedOnes: store)().map(\.id) == ["p-1", "p-2"])
+        #expect(try await GetLovedOneStatus(lovedOnes: store)(personId: "p-2") == Self.arthur)
+        await #expect(throws: DomainError.notFound("x")) { try await GetLovedOneStatus(lovedOnes: store)(personId: "x") }
     }
 
-    @Test func scoreHistoryIsTheLatestSevenOldestFirst() async throws {
-        for day in 0..<9 { // stored newest first, so the use case has to sort
-            try await store.recordScore(olderAdultId: "oa-1", score: 60 + day, at: t0.addingTimeInterval(-Double(day) * 86_400))
-        }
-        let history = try await GetScoreHistory(olderAdults: store)(olderAdultId: "oa-1")
-        #expect(history.map(\.score) == [66, 65, 64, 63, 62, 61, 60])
-        #expect(history.last?.date == t0)
-    }
-
-    @Test func timelineIsSortedOldestFirst() async throws {
-        _ = try await store.append(olderAdultId: "oa-1", kind: .lowScoreAlert, date: t0)
-        _ = try await store.append(olderAdultId: "oa-1", kind: .score(30), date: t0.addingTimeInterval(-60))
-        _ = try await store.append(olderAdultId: "oa-2", kind: .missedCheckInAlert, date: t0)
-        let events = try await GetTimeline(timeline: store)(olderAdultId: "oa-1")
-        #expect(events.map(\.kind) == [.score(30), .lowScoreAlert])
+    @Test func timelineIsOldestFirstWithACheckInBeforeItsAlert() async throws {
+        let store = FakeStore(events: [
+            "p-1": [
+                TimelineEvent(id: "c", date: t0, kind: .missedCheckInAlert),
+                TimelineEvent(id: "a", date: t0.addingTimeInterval(-60), kind: .score(30)),
+                TimelineEvent(id: "b", date: t0.addingTimeInterval(-60), kind: .lowScoreAlert),
+            ],
+            "p-2": [TimelineEvent(id: "d", date: t0, kind: .score(80))],
+        ])
+        #expect(try await GetTimeline(lovedOnes: store)(personId: "p-1").map(\.id) == ["a", "b", "c"])
     }
 }

@@ -14,7 +14,7 @@ the iOS `CheckInCore` package mirrors everything here
              ▼
 ┌──────────────────────────┐      ┌──────────────────────────┐
 │ :domain                  │ ◄─── │ :data                    │
-│ models, services,        │      │ MockDataSource (Mutex),  │
+│ models, services,        │      │ MockDataSource,          │
 │ repository interfaces,   │      │ MockFixtures,            │
 │ use cases                │      │ …RepositoryImpl          │
 └──────────────────────────┘      └──────────────────────────┘
@@ -23,7 +23,7 @@ the iOS `CheckInCore` package mirrors everything here
 | Module | Depends on | Rule |
 |---|---|---|
 | `:domain` | Kotlin stdlib + `java.time` only | Pure Kotlin/JVM: no Android, no coroutines library, no `:data` |
-| `:data` | `api(project(":domain"))`, `kotlinx-coroutines-core` (for `Mutex`) | Implements Domain's repository interfaces |
+| `:data` | `api(project(":domain"))` | Implements Domain's repository interfaces |
 | Tests | the module under test | JUnit 4 + kotlin-test + `kotlinx-coroutines-test`; fakes in [`domain/src/test/.../FakeStore.kt`](domain/src/test/kotlin/uk/checkinsos/domain/FakeStore.kt) |
 
 Both modules are `kotlin.jvm` with JVM target 17 (see [`domain/build.gradle.kts`](domain/build.gradle.kts),
@@ -43,11 +43,8 @@ All models are immutable `data class`es, `enum`s or sealed types in `domain/…/
 
 | Type | Fields | Notes |
 |---|---|---|
-| `OlderAdult` | `id`, `name`, `latestScore: Int?`, `lastCheckIn: Instant?` | The person who checks in daily. `null` score/date = never checked in. |
-
-### Roles
-
-`Role`: `OLDER_ADULT`, `FAMILY` — the two Home cards.
+| `LovedOne` | `id`, `name`, `lastCheckIn: ScoreRecord?` | Someone the user follows. `null` = never checked in. |
+| `LovedOneStatus` | `lovedOne`, `recentScores` | What Current status shows. Scores are the last few, oldest first. |
 
 ### Check-in
 
@@ -55,13 +52,13 @@ All models are immutable `data class`es, `enum`s or sealed types in `domain/…/
 |---|---|
 | `PhysicalWellbeing` | `FINE`, `GOOD`, `ILL`, `VERY_SICK` |
 | `Mood` | `HAPPY`, `PLEASANT`, `ANXIOUS`, `DEPRESSED` |
-| `Assessment` | `physical` + `mood` (input) |
-| `AssessmentResult` | `score`, `familyNotified` (output of `SubmitAssessment`) |
+| `CheckInAnswers` | `physical` + `mood` |
+| `CheckInResult` | `score`, `familyNotified`: what the server decided |
 
 ### History — [`Models.kt`](domain/src/main/kotlin/uk/checkinsos/domain/model/Models.kt), [`Timeline.kt`](domain/src/main/kotlin/uk/checkinsos/domain/model/Timeline.kt)
 
 - `ScoreRecord(score, date)` — one past check-in, used for the family trend chart.
-- `TimelineEvent(id, olderAdultId, date, kind)` — the per-person audit trail.
+- `TimelineEvent(id, date, kind)` — a check-in, or an alert the user got.
 - `TimelineEventKind` is a sealed interface that owns its display copy (`title`) and `severity`
   (`TimelineSeverity.CRITICAL` / `OK`).
 
@@ -78,8 +75,8 @@ All models are immutable `data class`es, `enum`s or sealed types in `domain/…/
 ### Relationships
 
 ```
-OlderAdult 1 ── * ScoreRecord     (score history)
-OlderAdult 1 ── * TimelineEvent   (by olderAdultId)
+LovedOne 1 ── * ScoreRecord     (recentScores)
+LovedOne 1 ── * TimelineEvent   (fetched by personId)
 ```
 
 ---
@@ -90,7 +87,7 @@ Stateless rules in `domain/…/service`, written as Kotlin `object`s.
 
 | Service | Rule |
 |---|---|
-| [`ScoreCalculator`](domain/src/main/kotlin/uk/checkinsos/domain/service/ScoreCalculator.kt) | **Placeholder formula.** Physical points (FINE 50, GOOD 38, ILL 20, VERY_SICK 5) + mood points (HAPPY 50, PLEASANT 38, ANXIOUS 18, DEPRESSED 5). Good+Pleasant = 76, Ill+Anxious = 38. `isGood` = score ≥ `GOOD_THRESHOLD` (70). |
+| [`ScoreThreshold`](domain/src/main/kotlin/uk/checkinsos/domain/service/ScoreThreshold.kt) | `isGood` = score ≥ 70. Only chooses colours and copy: the server works out scores and alerts. |
 | [`TimeProvider`](domain/src/main/kotlin/uk/checkinsos/domain/service/TimeProvider.kt) | `fun interface` clock: `SystemTimeProvider` (live) and `FixedTimeProvider` (tests). |
 
 ---
@@ -102,8 +99,8 @@ every method is `suspend`.
 
 | Interface | Operations |
 |---|---|
-| `OlderAdultRepository` | `lovedOnes()`, `olderAdult(id)`, `recordScore(…)`, `scoreHistory(…)` |
-| `TimelineRepository` | `events(olderAdultId)`, `append(…)` |
+| `LovedOneRepository` | `lovedOnes()`, `status(personId)`, `timeline(personId)` |
+| `CheckInRepository` | `submit(answers)` |
 
 ---
 
@@ -111,22 +108,14 @@ every method is `suspend`.
 
 One action each, invoked with `suspend operator fun invoke`, in `domain/…/usecase`.
 
-### Older adult — [`OlderAdultUseCases.kt`](domain/src/main/kotlin/uk/checkinsos/domain/usecase/OlderAdultUseCases.kt)
-
-**`SubmitAssessment`**
-1. Score the assessment with `ScoreCalculator`.
-2. `recordScore` and append a `Score(n)` timeline event.
-3. If the score is below 70, append `LowScoreAlert`.
-4. Return `AssessmentResult(score, familyNotified)`.
-
-### Family — [`FamilyUseCases.kt`](domain/src/main/kotlin/uk/checkinsos/domain/usecase/FamilyUseCases.kt)
+In [`CheckInUseCases.kt`](domain/src/main/kotlin/uk/checkinsos/domain/usecase/CheckInUseCases.kt) and [`LovedOneUseCases.kt`](domain/src/main/kotlin/uk/checkinsos/domain/usecase/LovedOneUseCases.kt):
 
 | Use case | Behaviour |
 |---|---|
-| `GetLovedOnes` | All older adults the family can see |
-| `GetLovedOneStatus` | One older adult (latest score + last check-in) |
-| `GetScoreHistory` | The last `LIMIT` (7) scores, oldest first |
-| `GetTimeline` | Events, oldest first |
+| `SubmitCheckIn` | Sends the two answers; returns the score and whether family were alerted |
+| `GetLovedOnes` | Everyone the user follows |
+| `GetLovedOneStatus` | One loved one with their recent scores |
+| `GetTimeline` | Events, oldest first. Events at the same time keep their order, so a check-in comes before its alert |
 
 ---
 
@@ -136,23 +125,20 @@ In `data/src/main/kotlin/uk/checkinsos/data`.
 
 | File | Role |
 |---|---|
-| [`MockDataSource.kt`](data/src/main/kotlin/uk/checkinsos/data/MockDataSource.kt) | A class whose in-memory store (older adults, timeline events and score history) is guarded by a coroutines `Mutex`. Creates IDs `event-N`. Throws `DomainException.NotFound` for unknown IDs. Can later be replaced by a real backend without changing Domain or Presentation. |
-| [`Repositories.kt`](data/src/main/kotlin/uk/checkinsos/data/Repositories.kt) | `OlderAdultRepositoryImpl`, `TimelineRepositoryImpl`: thin classes that pass calls on to the data source. |
+| [`MockDataSource.kt`](data/src/main/kotlin/uk/checkinsos/data/MockDataSource.kt) | A class that stands in for the server, built from `MockFixtures`. Every score below 70 gets an alert at the same time. Throws `DomainException.NotFound` for unknown IDs. A check-in is scored but not kept yet. |
+| [`ScoreCalculator.kt`](data/src/main/kotlin/uk/checkinsos/data/ScoreCalculator.kt) | **Placeholder formula**, used only by the mock data. Physical points (fine 50, good 38, ill 20, very sick 5) + mood points (happy 50, pleasant 38, anxious 18, depressed 5). Good+Pleasant = 76, Ill+Anxious = 38. |
+| [`Repositories.kt`](data/src/main/kotlin/uk/checkinsos/data/Repositories.kt) | `LovedOneRepositoryImpl`, `CheckInRepositoryImpl`: thin classes that pass calls on to the data source. |
 | [`MockFixtures.kt`](data/src/main/kotlin/uk/checkinsos/data/MockFixtures.kt) | Seed data shared with iOS and `docs/screens.md`. |
 
 ### Seed data
 
-| ID | Name | Latest score |
-|---|---|---|
-| `oa-1` | Margaret Wilson (current older adult, `CURRENT_OLDER_ADULT_ID`) | 76 |
-| `oa-2` | Arthur Patel | 38 |
-| `oa-3` | Edith Clarke | none |
+| ID | Name | Scores (6 days ago → today) | Time |
+|---|---|---|---|
+| `p-1` | Margaret Wilson | 72, 70, 74, 68, 73, 78, 76 | 08:00 |
+| `p-2` | Arthur Patel | 74, 71, 66, 60, 52, 45, 38 | 06:00 |
+| `p-3` | Edith Clarke | none; missed check-in alert today at 03:00 | — |
 
-- `FIXED_NOW` = 2026-01-15T09:00:00Z. `MockDataSource(now)` places all seed times relative to `now`
-  (seeds store `minutesBefore`).
-- Score history: 7 daily scores for Margaret (latest 76) and Arthur (falling to 38). The newest record of
-  each list sets `lastCheckIn`.
-- Margaret's seed timeline has her latest score. Arthur's has his latest score and its low score alert.
+- `FIXED_NOW` = 2026-01-15T09:00:00Z. `MockDataSource(now)` places all seed times relative to `now`.
 
 ---
 

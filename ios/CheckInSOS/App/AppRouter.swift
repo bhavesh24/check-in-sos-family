@@ -1,24 +1,23 @@
-import Domain
 import Observation
 import SwiftUI
 
 /// Every pushed screen. Home is the NavigationStack root.
 enum Route: Hashable {
-    // Older adult
+    // About me
     case assessment
     case score(score: Int, familyNotified: Bool)
-    // Family
+    // Loved ones
     case lovedOnes
-    case status(olderAdultId: String)
-    case timeline(olderAdultId: String)
+    case status(personId: String)
+    case timeline(personId: String)
 }
 
 extension Route {
-    /// The Home card this screen's flow started from; the screen is themed in its colour.
-    var role: Role {
+    /// The flow this screen belongs to; the screen takes its colours.
+    var flow: AppFlow {
         switch self {
-        case .assessment, .score: .olderAdult
-        case .lovedOnes, .status, .timeline: .family
+        case .assessment, .score: .aboutMe
+        case .lovedOnes, .status, .timeline: .lovedOnes
         }
     }
 }
@@ -32,10 +31,10 @@ final class AppRouter {
     func push(_ route: Route) { path.append(route) }
     func popToRoot() { path.removeAll() }
 
-    static func route(for role: Role) -> Route {
-        switch role {
-        case .olderAdult: .assessment
-        case .family: .lovedOnes
+    static func route(for flow: AppFlow) -> Route {
+        switch flow {
+        case .aboutMe: .assessment
+        case .lovedOnes: .lovedOnes
         }
     }
 }
@@ -49,11 +48,11 @@ struct RootView: View {
             HomeView(viewModel: container.makeHome { [router] in router.push(AppRouter.route(for: $0)) })
                 .navigationDestination(for: Route.self, destination: destination)
         }
-        .tint(RoleTheme.forRole(.olderAdult).primary)
+        .tint(FlowTheme.forFlow(.aboutMe).primary)
     }
 
     private func destination(_ route: Route) -> some View {
-        screen(route).roleTheme(route.role)
+        screen(route).flowTheme(route.flow)
     }
 
     @ViewBuilder
@@ -68,13 +67,13 @@ struct RootView: View {
                                                      onDone: router.popToRoot))
 
         case .lovedOnes:
-            LovedOnesView(viewModel: container.makeLovedOnes { router.push(.status(olderAdultId: $0)) })
+            LovedOnesView(viewModel: container.makeLovedOnes { router.push(.status(personId: $0)) })
         case let .status(id):
             StatusView(viewModel: container.makeStatus(
-                olderAdultId: id,
-                onTimeline: { router.push(.timeline(olderAdultId: $0)) }))
+                personId: id,
+                onTimeline: { router.push(.timeline(personId: $0)) }))
         case let .timeline(id):
-            TimelineView(viewModel: container.makeTimeline(olderAdultId: id))
+            TimelineView(viewModel: container.makeTimeline(personId: id))
         }
     }
 }

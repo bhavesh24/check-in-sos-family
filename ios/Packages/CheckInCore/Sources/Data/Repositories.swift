@@ -1,32 +1,19 @@
 import Domain
-import Foundation
 
-public struct OlderAdultRepositoryImpl: OlderAdultRepository {
+public struct LovedOneRepositoryImpl: LovedOneRepository {
     let source: MockDataSource
     public init(source: MockDataSource) { self.source = source }
 
-    public func lovedOnes() async throws -> [OlderAdult] { await source.allOlderAdults() }
-    public func olderAdult(id: String) async throws -> OlderAdult { try await source.olderAdult(id: id) }
-
-    public func recordScore(olderAdultId: String, score: Int, at date: Date) async throws {
-        try await source.recordScore(olderAdultId: olderAdultId, score: score, at: date)
-    }
-
-    public func scoreHistory(olderAdultId: String) async throws -> [ScoreRecord] {
-        try await source.scoreHistory(olderAdultId: olderAdultId)
+    public func lovedOnes() async throws -> [LovedOne] { await source.lovedOnes() }
+    public func status(personId: String) async throws -> LovedOneStatus { try await source.status(personId: personId) }
+    public func timeline(personId: String) async throws -> [TimelineEvent] {
+        try await source.timeline(personId: personId)
     }
 }
 
-public struct TimelineRepositoryImpl: TimelineRepository {
+public struct CheckInRepositoryImpl: CheckInRepository {
     let source: MockDataSource
     public init(source: MockDataSource) { self.source = source }
 
-    public func events(olderAdultId: String) async throws -> [TimelineEvent] {
-        await source.events(olderAdultId: olderAdultId)
-    }
-
-    @discardableResult
-    public func append(olderAdultId: String, kind: TimelineEventKind, date: Date) async throws -> TimelineEvent {
-        await source.appendEvent(olderAdultId: olderAdultId, kind: kind, date: date)
-    }
+    public func submit(_ answers: CheckInAnswers) async throws -> CheckInResult { await source.submit(answers) }
 }

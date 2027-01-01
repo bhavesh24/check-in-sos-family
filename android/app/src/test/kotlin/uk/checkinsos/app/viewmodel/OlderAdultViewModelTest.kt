@@ -4,6 +4,7 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.test.runTest
 import org.junit.Rule
 import org.junit.Test
+import uk.checkinsos.app.designsystem.AppFlow
 import uk.checkinsos.app.fakes.FakeStore
 import uk.checkinsos.app.fakes.MainDispatcherRule
 import uk.checkinsos.app.fakes.T0
@@ -15,14 +16,13 @@ import uk.checkinsos.app.feature.olderadult.assessment.title
 import uk.checkinsos.app.feature.olderadult.score.ScoreUiState
 import uk.checkinsos.app.feature.olderadult.score.ScoreViewModel
 import uk.checkinsos.app.feature.shared.DisplayText
+import uk.checkinsos.app.feature.shared.ScoreBand
 import uk.checkinsos.app.navigation.Routes
-import uk.checkinsos.domain.model.AssessmentResult
+import uk.checkinsos.domain.model.CheckInAnswers
+import uk.checkinsos.domain.model.CheckInResult
 import uk.checkinsos.domain.model.Mood
 import uk.checkinsos.domain.model.PhysicalWellbeing
-import uk.checkinsos.domain.model.Role
-import uk.checkinsos.app.feature.shared.ScoreBand
-import uk.checkinsos.domain.service.FixedTimeProvider
-import uk.checkinsos.domain.usecase.SubmitAssessment
+import uk.checkinsos.domain.usecase.SubmitCheckIn
 import java.time.Duration
 import java.time.ZoneId
 import java.time.ZoneOffset
@@ -43,103 +43,78 @@ class HomeViewModelTest {
             listOf("Do your daily check-in", "See how your loved ones are doing"),
             vm.state.value.options.map { it.description },
         )
-        vm.select(Role.FAMILY)
-        assertEquals(listOf(HomeViewModel.Event(Role.FAMILY)), events)
+        vm.select(AppFlow.LOVED_ONES)
+        assertEquals(listOf(HomeViewModel.Event(AppFlow.LOVED_ONES)), events)
     }
 
-    @Test fun rolesMapToFirstScreens() {
-        assertEquals(Routes.Assessment, Routes.forRole(Role.OLDER_ADULT))
-        assertEquals(Routes.LovedOnes, Routes.forRole(Role.FAMILY))
+    @Test fun flowsMapToFirstScreens() {
+        assertEquals(Routes.Assessment, Routes.forFlow(AppFlow.ABOUT_ME))
+        assertEquals(Routes.LovedOnes, Routes.forFlow(AppFlow.LOVED_ONES))
     }
 }
 
 class AssessmentViewModelTest {
     @get:Rule val main = MainDispatcherRule()
-    private val store = FakeStore()
-    private fun vm() = AssessmentViewModel(SubmitAssessment(store, store, FixedTimeProvider(T0)), "oa-1")
+
+    private fun makeVM(store: FakeStore = FakeStore(), physical: PhysicalWellbeing? = null, mood: Mood? = null) =
+        AssessmentViewModel(SubmitCheckIn(store)).also { vm ->
+            physical?.let(vm::select)
+            mood?.let(vm::select)
+        }
 
     @Test fun submitDisabledUntilBothAnswered() = runTest {
-        val vm = vm()
-        val events = collect(vm.events)
+        val store = FakeStore()
+        val vm = makeVM(store)
         assertFalse(vm.state.value.canSubmit)
         vm.select(PhysicalWellbeing.GOOD)
         assertFalse(vm.state.value.canSubmit)
         vm.submit()
-        assertTrue(events.isEmpty())
+        assertTrue(store.submitted.isEmpty())
         vm.select(Mood.PLEASANT)
         assertTrue(vm.state.value.canSubmit)
         assertEquals(1, vm.state.value.step)
         assertEquals(2, vm.state.value.totalSteps)
     }
 
-    @Test fun goodAnswersScore76WithoutNotification() = runTest {
-        val vm = vm()
-        val events = collect(vm.events)
-        vm.select(PhysicalWellbeing.GOOD)
-        vm.select(Mood.PLEASANT)
-        vm.submit()
-        assertEquals(listOf(AssessmentViewModel.Event(AssessmentResult(76, false))), events)
-        assertFalse(vm.state.value.isSubmitting)
+    @Test fun submitDisabledWithOnlyAMood() {
+        assertFalse(makeVM(mood = Mood.PLEASANT).state.value.canSubmit)
     }
 
-    @Test fun unwellAnswersScore38AndNotify() = runTest {
-        val vm = vm()
+    @Test fun sendsTheLatestAnswersAndReportsTheResult() = runTest {
+        val result = CheckInResult(38, familyNotified = true)
+        val store = FakeStore(result = result)
+        val vm = makeVM(store, PhysicalWellbeing.FINE, Mood.HAPPY)
         val events = collect(vm.events)
         vm.select(PhysicalWellbeing.ILL)
         vm.select(Mood.ANXIOUS)
         vm.submit()
-        assertEquals(listOf(AssessmentViewModel.Event(AssessmentResult(38, true))), events)
-    }
-
-    @Test fun failureShowsError() = runTest {
-        store.failing = true
-        val vm = vm()
-        val events = collect(vm.events)
-        vm.select(PhysicalWellbeing.FINE)
-        vm.select(Mood.HAPPY)
-        vm.submit()
-        assertTrue(events.isEmpty())
-        assertEquals(DisplayText.GENERIC_ERROR, vm.state.value.errorMessage)
-    }
-
-    @Test fun submitDisabledWithOnlyAMood() {
-        val vm = vm()
-        vm.select(Mood.PLEASANT)
-        assertFalse(vm.state.value.canSubmit)
-    }
-
-    @Test fun savesForTheCurrentPersonOnly() = runTest {
-        val vm = vm()
-        vm.select(PhysicalWellbeing.FINE)
-        vm.select(Mood.HAPPY)
-        vm.submit()
-        assertEquals(listOf<Int?>(100, 38), store.adults.map { it.latestScore })
-        assertEquals(listOf("oa-1"), store.events.map { it.olderAdultId })
+        assertEquals(listOf(CheckInAnswers(PhysicalWellbeing.ILL, Mood.ANXIOUS)), store.submitted)
+        assertEquals(listOf(AssessmentViewModel.Event(result)), events)
+        assertFalse(vm.state.value.isSubmitting)
     }
 
     @Test fun secondTapWhileSendingIsIgnored() = runTest {
-        val gate = CompletableDeferred<Unit>().also { store.saveGate = it }
-        val vm = vm()
+        val store = FakeStore()
+        val gate = CompletableDeferred<Unit>().also { store.gate = it }
+        val vm = makeVM(store, PhysicalWellbeing.GOOD, Mood.PLEASANT)
         val events = collect(vm.events)
-        vm.select(PhysicalWellbeing.GOOD)
-        vm.select(Mood.PLEASANT)
         vm.submit()
         assertTrue(vm.state.value.isSubmitting && !vm.state.value.canSubmit)
 
         vm.submit()
         gate.complete(Unit)
         assertEquals(1, events.size)
-        assertEquals(1, store.history.size)
+        assertEquals(1, store.submitted.size)
         assertTrue(!vm.state.value.isSubmitting && vm.state.value.canSubmit)
     }
 
     @Test fun retryAfterFailureClearsTheError() = runTest {
-        store.failing = true
-        val vm = vm()
+        val store = FakeStore().apply { failing = true }
+        val vm = makeVM(store, PhysicalWellbeing.GOOD, Mood.PLEASANT)
         val events = collect(vm.events)
-        vm.select(PhysicalWellbeing.GOOD)
-        vm.select(Mood.PLEASANT)
         vm.submit()
+        assertTrue(events.isEmpty())
+        assertEquals(DisplayText.GENERIC_ERROR, vm.state.value.errorMessage)
         assertTrue(vm.state.value.canSubmit)
 
         store.failing = false

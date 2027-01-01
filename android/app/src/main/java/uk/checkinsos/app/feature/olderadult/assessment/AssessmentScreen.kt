@@ -29,7 +29,7 @@ import uk.checkinsos.app.designsystem.ChoiceTile
 import uk.checkinsos.app.designsystem.FlowScreen
 import uk.checkinsos.app.designsystem.PrimaryButton
 import uk.checkinsos.app.feature.shared.EventEffect
-import uk.checkinsos.domain.model.AssessmentResult
+import uk.checkinsos.domain.model.CheckInResult
 import uk.checkinsos.domain.model.Mood
 import uk.checkinsos.domain.model.PhysicalWellbeing
 
@@ -37,7 +37,7 @@ import uk.checkinsos.domain.model.PhysicalWellbeing
 fun AssessmentScreen(
     viewModel: AssessmentViewModel,
     onBack: () -> Unit,
-    onSubmitted: (AssessmentResult) -> Unit,
+    onSubmitted: (CheckInResult) -> Unit,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     EventEffect(viewModel.events) { onSubmitted(it.result) }

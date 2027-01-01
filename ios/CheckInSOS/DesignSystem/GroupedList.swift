@@ -3,7 +3,7 @@ import SwiftUI
 /// Rows on one rounded panel with dividers between them, like an iOS inset grouped list. Keeps the
 /// screen's pinned action bar, which a `List` would not.
 struct GroupedList<Item: Identifiable, Row: View>: View {
-    @Environment(\.roleTheme) private var theme
+    @Environment(\.flowTheme) private var theme
     let items: [Item]
     @ViewBuilder var row: (Item) -> Row
 

@@ -1,6 +1,6 @@
 package uk.checkinsos.domain.model
 
-import uk.checkinsos.domain.service.ScoreCalculator
+import uk.checkinsos.domain.service.ScoreThreshold
 import java.time.Instant
 
 enum class TimelineSeverity { CRITICAL, OK }
@@ -20,14 +20,13 @@ sealed interface TimelineEventKind {
 
     val severity: TimelineSeverity
         get() = when (this) {
-            is Score -> if (ScoreCalculator.isGood(value)) TimelineSeverity.OK else TimelineSeverity.CRITICAL
+            is Score -> if (ScoreThreshold.isGood(value)) TimelineSeverity.OK else TimelineSeverity.CRITICAL
             LowScoreAlert, MissedCheckInAlert -> TimelineSeverity.CRITICAL
         }
 }
 
 data class TimelineEvent(
     val id: String,
-    val olderAdultId: String,
     val date: Instant,
     val kind: TimelineEventKind,
 )

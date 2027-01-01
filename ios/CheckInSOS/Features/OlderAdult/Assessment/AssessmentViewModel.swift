@@ -1,7 +1,7 @@
 import Domain
 import Observation
 
-/// Daily check-in: one physical answer + one mood answer, then `SubmitAssessment`.
+/// Daily check-in: one physical answer + one mood answer, then `SubmitCheckIn`.
 @MainActor @Observable
 final class AssessmentViewModel {
     private(set) var physical: PhysicalWellbeing?
@@ -10,18 +10,15 @@ final class AssessmentViewModel {
     private(set) var errorMessage: String?
 
     let step = 1
-    let totalSteps = FlowSteps.olderAdult
+    let totalSteps = FlowSteps.checkIn
 
     var canSubmit: Bool { physical != nil && mood != nil && !isSubmitting }
 
-    private let submitAssessment: SubmitAssessment
-    private let olderAdultId: String
-    private let onSubmitted: (AssessmentResult) -> Void
+    private let submitCheckIn: SubmitCheckIn
+    private let onSubmitted: (CheckInResult) -> Void
 
-    init(submitAssessment: SubmitAssessment, olderAdultId: String,
-         onSubmitted: @escaping (AssessmentResult) -> Void) {
-        self.submitAssessment = submitAssessment
-        self.olderAdultId = olderAdultId
+    init(submitCheckIn: SubmitCheckIn, onSubmitted: @escaping (CheckInResult) -> Void) {
+        self.submitCheckIn = submitCheckIn
         self.onSubmitted = onSubmitted
     }
 
@@ -34,9 +31,7 @@ final class AssessmentViewModel {
         errorMessage = nil
         defer { isSubmitting = false }
         do {
-            let result = try await submitAssessment(olderAdultId: olderAdultId,
-                                                    assessment: Assessment(physical: physical, mood: mood))
-            onSubmitted(result)
+            onSubmitted(try await submitCheckIn(CheckInAnswers(physical: physical, mood: mood)))
         } catch {
             errorMessage = DisplayText.genericError
         }

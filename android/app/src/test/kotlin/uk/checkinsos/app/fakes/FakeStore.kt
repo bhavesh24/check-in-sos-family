@@ -11,58 +11,55 @@ import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.setMain
 import org.junit.rules.TestWatcher
 import org.junit.runner.Description
+import uk.checkinsos.domain.model.CheckInAnswers
+import uk.checkinsos.domain.model.CheckInResult
 import uk.checkinsos.domain.model.DomainException
-import uk.checkinsos.domain.model.OlderAdult
+import uk.checkinsos.domain.model.LovedOne
+import uk.checkinsos.domain.model.LovedOneStatus
 import uk.checkinsos.domain.model.ScoreRecord
 import uk.checkinsos.domain.model.TimelineEvent
-import uk.checkinsos.domain.model.TimelineEventKind
-import uk.checkinsos.domain.repository.OlderAdultRepository
-import uk.checkinsos.domain.repository.TimelineRepository
+import uk.checkinsos.domain.repository.CheckInRepository
+import uk.checkinsos.domain.repository.LovedOneRepository
+import java.time.Duration
 import java.time.Instant
 
 val T0: Instant = Instant.parse("2026-01-15T09:00:00Z")
 
 class TestFailure : Exception("test failure")
 
-fun adult(id: String, name: String, score: Int?) = OlderAdult(id, name, score)
+/** Someone with these check-ins, given oldest first as score to hours before [T0]. */
+fun person(id: String, name: String, vararg checkIns: Pair<Int, Long>): LovedOneStatus {
+    val scores = checkIns.map { (score, hoursAgo) -> ScoreRecord(score, T0.minus(Duration.ofHours(hoursAgo))) }
+    return LovedOneStatus(LovedOne(id, name, scores.lastOrNull()), scores)
+}
 
 /** In-memory fake for every repository (test-only). Set [failing] to make every call throw. */
 class FakeStore(
-    adults: List<OlderAdult> = listOf(adult("oa-1", "Margaret Wilson", 76), adult("oa-2", "Arthur Patel", 38)),
-) : OlderAdultRepository, TimelineRepository {
-    val adults = adults.toMutableList()
-    val events = mutableListOf<TimelineEvent>()
-    val history = mutableListOf<ScoreRecord>()
+    private val statuses: List<LovedOneStatus> = emptyList(),
+    private val events: Map<String, List<TimelineEvent>> = emptyMap(),
+    private val result: CheckInResult = CheckInResult(76, familyNotified = false),
+) : LovedOneRepository, CheckInRepository {
+    val submitted = mutableListOf<CheckInAnswers>()
     var failing = false
 
-    /** When set, every save waits for it, to test a screen while it is sending. */
-    var saveGate: CompletableDeferred<Unit>? = null
-
-    val kinds: List<TimelineEventKind> get() = events.map { it.kind }
+    /** When set, every check-in waits for it, to test a screen while it is sending. */
+    var gate: CompletableDeferred<Unit>? = null
 
     private fun check() {
         if (failing) throw TestFailure()
     }
 
-    override suspend fun lovedOnes(): List<OlderAdult> = adults.toList().also { check() }
-    override suspend fun olderAdult(id: String): OlderAdult {
+    override suspend fun lovedOnes(): List<LovedOne> = statuses.map { it.lovedOne }.also { check() }
+    override suspend fun status(personId: String): LovedOneStatus {
         check()
-        return adults.firstOrNull { it.id == id } ?: throw DomainException.NotFound(id)
+        return statuses.firstOrNull { it.lovedOne.id == personId } ?: throw DomainException.NotFound(personId)
     }
-    override suspend fun recordScore(olderAdultId: String, score: Int, date: Instant) {
-        saveGate?.await()
-        val updated = olderAdult(olderAdultId).copy(latestScore = score, lastCheckIn = date)
-        adults[adults.indexOfFirst { it.id == olderAdultId }] = updated
-        history.add(ScoreRecord(score, date))
-    }
-    override suspend fun scoreHistory(olderAdultId: String): List<ScoreRecord> = history.toList().also { check() }
-    override suspend fun events(olderAdultId: String): List<TimelineEvent> {
+    override suspend fun timeline(personId: String): List<TimelineEvent> = events[personId].orEmpty().also { check() }
+    override suspend fun submit(answers: CheckInAnswers): CheckInResult {
+        gate?.await()
         check()
-        return events.filter { it.olderAdultId == olderAdultId }
-    }
-    override suspend fun append(olderAdultId: String, kind: TimelineEventKind, date: Instant): TimelineEvent {
-        check()
-        return TimelineEvent("e${events.size}", olderAdultId, date, kind).also { events += it }
+        submitted += answers
+        return result
     }
 }
 

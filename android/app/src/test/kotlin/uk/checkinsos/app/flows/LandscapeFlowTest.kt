@@ -27,7 +27,7 @@ class LandscapeFlowTest : FlowTest() {
     }
 
     @Test fun familyInLandscape() {
-        home.chooseFamily().assertLovedOnesShown().openStatus("oa-2", "Arthur Patel").openTimeline()
+        home.chooseFamily().assertLovedOnesShown().openStatus("p-2", "Arthur Patel").openTimeline()
     }
 }
 

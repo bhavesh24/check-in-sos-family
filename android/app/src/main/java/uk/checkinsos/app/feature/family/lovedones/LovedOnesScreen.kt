@@ -13,20 +13,20 @@ import uk.checkinsos.app.feature.shared.EventEffect
 fun LovedOnesScreen(viewModel: LovedOnesViewModel, onBack: () -> Unit, onSelect: (String) -> Unit) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     LaunchedEffect(Unit) { viewModel.load() }
-    EventEffect(viewModel.events) { onSelect(it.olderAdultId) }
+    EventEffect(viewModel.events) { onSelect(it.personId) }
     LovedOnesContent(state, onBack, onSelect = viewModel::select)
 }
 
 @Composable
 fun LovedOnesContent(state: LovedOnesUiState, onBack: () -> Unit, onSelect: (String) -> Unit) {
     FlowScreen(title = "Your loved ones", onBack = onBack, errorMessage = state.errorMessage) {
-        GroupedList(state.lovedOnes) { adult ->
+        GroupedList(state.lovedOnes) { person ->
             PersonRow(
-                name = adult.name,
-                score = adult.latestScore,
-                testTag = "lovedOnes.row.${adult.id}",
-                subtitle = state.subtitle(adult),
-                onClick = { onSelect(adult.id) },
+                name = person.name,
+                score = person.lastCheckIn?.score,
+                testTag = "lovedOnes.row.${person.id}",
+                subtitle = state.subtitle(person),
+                onClick = { onSelect(person.id) },
             )
         }
     }

@@ -22,7 +22,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.unit.dp
 import uk.checkinsos.app.feature.shared.ScoreBand
 import uk.checkinsos.domain.model.ScoreRecord
-import uk.checkinsos.domain.service.ScoreCalculator
+import uk.checkinsos.domain.service.ScoreThreshold
 
 /**
  * The last few check-in scores as a line on a 0–100 axis, with a dashed line at the good threshold (70).
@@ -40,7 +40,7 @@ fun ScoreTrendChart(records: List<ScoreRecord>, accessibilityText: String, testT
         Canvas(Modifier.fillMaxWidth().fillMaxHeight().padding(start = 32.dp, end = 8.dp, top = 8.dp, bottom = 8.dp)) {
             fun y(score: Int) = size.height * (1 - score / 100f)
             fun x(index: Int) = if (records.size <= 1) size.width / 2 else size.width * index / (records.size - 1)
-            val threshold = y(ScoreCalculator.GOOD_THRESHOLD)
+            val threshold = y(ScoreThreshold.GOOD)
             drawLine(
                 colors.secondaryText.copy(alpha = 0.6f), Offset(0f, threshold), Offset(size.width, threshold),
                 strokeWidth = 1.dp.toPx(), pathEffect = PathEffect.dashPathEffect(floatArrayOf(8f, 8f)),

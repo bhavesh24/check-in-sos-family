@@ -1,17 +1,17 @@
 import SwiftUI
 
 struct StatusView: View {
-    @Environment(\.roleTheme) private var theme
+    @Environment(\.flowTheme) private var theme
     @State var viewModel: StatusViewModel
 
     var body: some View {
         FlowScreen(errorMessage: viewModel.errorMessage) {
-            if let adult = viewModel.adult {
+            if viewModel.status != nil {
                 VStack(spacing: 8) {
                     Text(viewModel.scoreCaption)
                         .font(.headline)
                         .foregroundStyle(Theme.secondaryText)
-                    if let score = adult.latestScore, let band = viewModel.band {
+                    if let score = viewModel.score, let band = viewModel.band {
                         ScoreRing(score: score, band: band, size: 160)
                             .accessibilityIdentifier("status.score")
                     } else {

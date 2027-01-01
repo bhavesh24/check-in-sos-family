@@ -20,7 +20,7 @@ public enum TimelineEventKind: Equatable, Sendable {
 
     public var severity: TimelineSeverity {
         switch self {
-        case .score(let value): ScoreCalculator.isGood(value) ? .ok : .critical
+        case .score(let value): ScoreThreshold.isGood(value) ? .ok : .critical
         case .lowScoreAlert, .missedCheckInAlert: .critical
         }
     }
@@ -28,13 +28,11 @@ public enum TimelineEventKind: Equatable, Sendable {
 
 public struct TimelineEvent: Equatable, Identifiable, Sendable {
     public let id: String
-    public let olderAdultId: String
     public let date: Date
     public let kind: TimelineEventKind
 
-    public init(id: String, olderAdultId: String, date: Date, kind: TimelineEventKind) {
+    public init(id: String, date: Date, kind: TimelineEventKind) {
         self.id = id
-        self.olderAdultId = olderAdultId
         self.date = date
         self.kind = kind
     }

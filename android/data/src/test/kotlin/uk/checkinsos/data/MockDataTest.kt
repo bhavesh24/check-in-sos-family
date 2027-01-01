@@ -1,77 +1,84 @@
 package uk.checkinsos.data
 
 import kotlinx.coroutines.test.runTest
-import uk.checkinsos.domain.model.Assessment
+import uk.checkinsos.domain.model.CheckInAnswers
+import uk.checkinsos.domain.model.CheckInResult
 import uk.checkinsos.domain.model.DomainException
+import uk.checkinsos.domain.model.LovedOne
 import uk.checkinsos.domain.model.Mood
 import uk.checkinsos.domain.model.PhysicalWellbeing
 import uk.checkinsos.domain.model.ScoreRecord
-import uk.checkinsos.domain.model.TimelineEventKind
-import uk.checkinsos.domain.service.FixedTimeProvider
-import uk.checkinsos.domain.usecase.SubmitAssessment
+import uk.checkinsos.domain.model.TimelineEventKind.LowScoreAlert
+import uk.checkinsos.domain.model.TimelineEventKind.MissedCheckInAlert
+import uk.checkinsos.domain.model.TimelineEventKind.Score
 import java.time.Instant
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertTrue
 
+/** The mock data matches docs/screens.md ("Mock data"). */
 class MockDataTest {
-    private val source = MockDataSource()
-    private val adults = OlderAdultRepositoryImpl(source)
-    private val timeline = TimelineRepositoryImpl(source)
+    private val now = MockFixtures.FIXED_NOW
+    private val lovedOnes = LovedOneRepositoryImpl(MockDataSource())
+    private val checkIns = CheckInRepositoryImpl(MockDataSource())
 
-    @Test fun seedMatchesSpec() = runTest {
-        val lovedOnes = adults.lovedOnes()
-        assertEquals(listOf("Margaret Wilson", "Arthur Patel", "Edith Clarke"), lovedOnes.map { it.name })
-        assertEquals(listOf(76, 38, null), lovedOnes.map { it.latestScore })
-        assertEquals("oa-1", MockFixtures.CURRENT_OLDER_ADULT_ID)
-        assertEquals(Instant.parse("2026-01-15T09:00:00Z"), MockFixtures.FIXED_NOW)
-    }
+    /** Minutes before "now". */
+    private fun ago(minutes: Long): Instant = now.minusSeconds(minutes * 60)
 
-    @Test fun seededScoreHistoryEndsAtTheLatestScore() = runTest {
-        val now = MockFixtures.FIXED_NOW
-        val margaret = adults.scoreHistory("oa-1")
-        assertEquals(listOf(72, 70, 74, 68, 73, 78, 76), margaret.map { it.score })
-        assertEquals(now.minusSeconds(3600), margaret.last().date)
-        assertEquals(now.minusSeconds(3600 + 6 * 86_400L), margaret.first().date)
-        assertEquals(listOf(74, 71, 66, 60, 52, 45, 38), adults.scoreHistory("oa-2").map { it.score })
-        assertTrue(adults.scoreHistory("oa-3").isEmpty())
-        assertEquals(listOf(now.minusSeconds(3600), now.minusSeconds(3 * 3600), null), adults.lovedOnes().map { it.lastCheckIn })
-    }
-
-    @Test fun seededTimelineMatchesSpec() = runTest {
-        val events = timeline.events("oa-2")
+    @Test fun lovedOnesMatchTheSpec() = runTest {
+        assertEquals(Instant.parse("2026-01-15T09:00:00Z"), now)
         assertEquals(
-            listOf("Score 38", "You were alerted: low score"),
-            events.map { it.kind.title },
+            listOf(
+                LovedOne("p-1", "Margaret Wilson", ScoreRecord(76, ago(60))),
+                LovedOne("p-2", "Arthur Patel", ScoreRecord(38, ago(180))),
+                LovedOne("p-3", "Edith Clarke", null),
+            ),
+            lovedOnes.lovedOnes(),
         )
-        assertEquals(MockFixtures.FIXED_NOW.minusSeconds(3 * 3600), events.first().date)
-        assertTrue(timeline.events("oa-3").isEmpty())
-        val added = timeline.append("oa-3", TimelineEventKind.MissedCheckInAlert, MockFixtures.FIXED_NOW)
-        assertEquals("event-4", added.id)
-        assertEquals(listOf(added), timeline.events("oa-3"))
     }
 
-    @Test fun updatesScore() = runTest {
-        adults.recordScore("oa-3", 55, MockFixtures.FIXED_NOW)
-        assertEquals(listOf(ScoreRecord(55, MockFixtures.FIXED_NOW)), adults.scoreHistory("oa-3"))
-        assertEquals(MockFixtures.FIXED_NOW, adults.olderAdult("oa-3").lastCheckIn)
-        assertEquals(55, adults.olderAdult("oa-3").latestScore)
+    @Test fun statusHasOneScoreADayOldestFirst() = runTest {
+        val margaret = lovedOnes.status("p-1")
+        assertEquals("Margaret Wilson", margaret.lovedOne.name)
+        assertEquals(listOf(72, 70, 74, 68, 73, 78, 76), margaret.recentScores.map { it.score })
+        assertEquals((6L downTo 0L).map { ago(60 + it * 1440) }, margaret.recentScores.map { it.date })
+        assertEquals(listOf(74, 71, 66, 60, 52, 45, 38), lovedOnes.status("p-2").recentScores.map { it.score })
+        assertTrue(lovedOnes.status("p-3").recentScores.isEmpty())
     }
 
-    @Test fun missingIdsThrowNotFound() = runTest {
-        assertFailsWith<DomainException.NotFound> { adults.olderAdult("x") }
-        assertFailsWith<DomainException.NotFound> { adults.recordScore("x", 1, MockFixtures.FIXED_NOW) }
-        assertFailsWith<DomainException.NotFound> { adults.scoreHistory("x") }
-    }
-
-    @Test fun endToEndWithRealRepositories() = runTest {
-        val submit = SubmitAssessment(adults, timeline, FixedTimeProvider(MockFixtures.FIXED_NOW))
-        val result = submit(MockFixtures.CURRENT_OLDER_ADULT_ID, Assessment(PhysicalWellbeing.ILL, Mood.ANXIOUS))
-        assertTrue(result.familyNotified)
+    @Test fun everyLowScoreHasAnAlertAtTheSameTime() = runTest {
         assertEquals(
-            listOf(TimelineEventKind.Score(38), TimelineEventKind.LowScoreAlert),
-            timeline.events("oa-1").map { it.kind }.takeLast(2),
+            listOf(Score(72), Score(70), Score(74), Score(68), LowScoreAlert, Score(73), Score(78), Score(76)),
+            lovedOnes.timeline("p-1").map { it.kind },
         )
+        val arthur = lovedOnes.timeline("p-2")
+        assertEquals(
+            listOf(
+                Score(74), Score(71), Score(66), LowScoreAlert, Score(60), LowScoreAlert, Score(52), LowScoreAlert,
+                Score(45), LowScoreAlert, Score(38), LowScoreAlert,
+            ),
+            arthur.map { it.kind },
+        )
+        assertEquals(listOf(ago(180), ago(180)), arthur.takeLast(2).map { it.date })
+        assertEquals(arthur.size, arthur.map { it.id }.toSet().size)
+    }
+
+    @Test fun edithHasOneMissedCheckIn() = runTest {
+        val events = lovedOnes.timeline("p-3")
+        assertEquals(listOf(MissedCheckInAlert), events.map { it.kind })
+        assertEquals(listOf(ago(360)), events.map { it.date }) // 03:00, 24 hours after the link
+    }
+
+    @Test fun peopleTheUserDoesNotFollowAreNotFound() = runTest {
+        assertFailsWith<DomainException.NotFound> { lovedOnes.status("x") }
+        assertFailsWith<DomainException.NotFound> { lovedOnes.timeline("x") }
+    }
+
+    @Test fun onlyALowCheckInTellsTheFamily() = runTest {
+        suspend fun submit(physical: PhysicalWellbeing, mood: Mood) = checkIns.submit(CheckInAnswers(physical, mood))
+        assertEquals(CheckInResult(76, familyNotified = false), submit(PhysicalWellbeing.GOOD, Mood.PLEASANT))
+        assertEquals(CheckInResult(70, familyNotified = false), submit(PhysicalWellbeing.ILL, Mood.HAPPY))
+        assertEquals(CheckInResult(38, familyNotified = true), submit(PhysicalWellbeing.ILL, Mood.ANXIOUS))
     }
 }

@@ -12,7 +12,7 @@ data class AssessmentUiState(
     val errorMessage: String? = null,
 ) {
     val step: Int get() = 1
-    val totalSteps: Int get() = FlowSteps.OLDER_ADULT
+    val totalSteps: Int get() = FlowSteps.CHECK_IN
     val canSubmit: Boolean get() = physical != null && mood != null && !isSubmitting
 }
 

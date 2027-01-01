@@ -1,17 +1,14 @@
-import Foundation
-
-/// The current user and the loved ones they follow.
-public protocol OlderAdultRepository: Sendable {
-    func lovedOnes() async throws -> [OlderAdult]
-    func olderAdult(id: String) async throws -> OlderAdult
-    /// Stores a check-in: updates the latest score and last check-in, and appends to the score history.
-    func recordScore(olderAdultId: String, score: Int, at date: Date) async throws
-    /// Past check-ins, in any order.
-    func scoreHistory(olderAdultId: String) async throws -> [ScoreRecord]
+/// The people the user follows.
+public protocol LovedOneRepository: Sendable {
+    /// In the order to show them.
+    func lovedOnes() async throws -> [LovedOne]
+    func status(personId: String) async throws -> LovedOneStatus
+    /// Check-ins, and the alerts the user got about them.
+    func timeline(personId: String) async throws -> [TimelineEvent]
 }
 
-public protocol TimelineRepository: Sendable {
-    func events(olderAdultId: String) async throws -> [TimelineEvent]
-    @discardableResult
-    func append(olderAdultId: String, kind: TimelineEventKind, date: Date) async throws -> TimelineEvent
+/// The user's own check-ins.
+public protocol CheckInRepository: Sendable {
+    /// Sends a check-in. The server scores it and alerts the family.
+    func submit(_ answers: CheckInAnswers) async throws -> CheckInResult
 }

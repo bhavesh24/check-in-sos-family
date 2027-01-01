@@ -4,19 +4,18 @@ import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.launch
 import uk.checkinsos.app.feature.shared.DisplayText
 import uk.checkinsos.app.feature.shared.FlowViewModel
-import uk.checkinsos.domain.model.Assessment
-import uk.checkinsos.domain.model.AssessmentResult
+import uk.checkinsos.domain.model.CheckInAnswers
+import uk.checkinsos.domain.model.CheckInResult
 import uk.checkinsos.domain.model.Mood
 import uk.checkinsos.domain.model.PhysicalWellbeing
-import uk.checkinsos.domain.usecase.SubmitAssessment
+import uk.checkinsos.domain.usecase.SubmitCheckIn
 
-/** Daily check-in: one physical answer + one mood answer, then [SubmitAssessment]. */
+/** Daily check-in: one physical answer + one mood answer, then [SubmitCheckIn]. */
 class AssessmentViewModel(
-    private val submitAssessment: SubmitAssessment,
-    private val olderAdultId: String,
+    private val submitCheckIn: SubmitCheckIn,
 ) : FlowViewModel<AssessmentUiState, AssessmentViewModel.Event>(AssessmentUiState()) {
 
-    data class Event(val result: AssessmentResult)
+    data class Event(val result: CheckInResult)
 
     fun select(physical: PhysicalWellbeing) = setState { it.copy(physical = physical) }
     fun select(mood: Mood) = setState { it.copy(mood = mood) }
@@ -29,7 +28,7 @@ class AssessmentViewModel(
         setState { it.copy(isSubmitting = true, errorMessage = null) }
         viewModelScope.launch {
             try {
-                val result = submitAssessment(olderAdultId, Assessment(physical, mood))
+                val result = submitCheckIn(CheckInAnswers(physical, mood))
                 setState { it.copy(isSubmitting = false) }
                 send(Event(result))
             } catch (e: Exception) {

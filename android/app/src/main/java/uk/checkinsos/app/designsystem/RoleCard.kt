@@ -28,7 +28,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 
-/** A full-width Home card: an icon badge in the role's colour, the title and description, and a chevron. */
+/** A full-width Home card: an icon badge in the flow's colour, the title and description, and a chevron. */
 @Composable
 fun RoleCard(
     title: String,
@@ -60,7 +60,7 @@ fun RoleCard(
                 contentAlignment = Alignment.Center,
                 modifier = Modifier.size(52.dp).background(tint, CircleShape),
             ) {
-                Icon(icon, contentDescription = null, tint = colors.onRole, modifier = Modifier.size(28.dp))
+                Icon(icon, contentDescription = null, tint = colors.onFlow, modifier = Modifier.size(28.dp))
             }
             Column(verticalArrangement = Arrangement.spacedBy(4.dp), modifier = Modifier.weight(1f)) {
                 Text(title, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold, color = colors.text)

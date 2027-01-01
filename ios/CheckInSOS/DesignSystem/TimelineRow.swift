@@ -1,7 +1,7 @@
 import Domain
 import SwiftUI
 
-/// One timeline event: an icon badge in the event's colour, the copy and the HH:mm time. A line joins the
+/// One timeline event: an icon badge in the event's colour, the copy and when it happened. A line joins the
 /// badges of neighbouring rows. At accessibility text sizes the time moves under the copy.
 struct TimelineRow: View {
     let title: String
@@ -20,7 +20,7 @@ struct TimelineRow: View {
             Image(systemName: kind.systemImage)
                 .font(.subheadline.weight(.semibold))
                 .dynamicTypeSize(...DynamicTypeSize.xxLarge)
-                .foregroundStyle(Theme.onRole)
+                .foregroundStyle(Theme.onFlow)
                 .frame(width: badge, height: badge)
                 .background(Theme.color(for: kind.severity), in: Circle())
                 .accessibilityHidden(true)

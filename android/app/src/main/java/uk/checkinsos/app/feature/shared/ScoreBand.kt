@@ -1,6 +1,6 @@
 package uk.checkinsos.app.feature.shared
 
-import uk.checkinsos.domain.service.ScoreCalculator
+import uk.checkinsos.domain.service.ScoreThreshold
 
 /** How a check-in score is coloured on the Score ring. */
 enum class ScoreBand {
@@ -19,7 +19,7 @@ enum class ScoreBand {
 
     companion object {
         fun of(score: Int): ScoreBand = when {
-            score >= ScoreCalculator.GOOD_THRESHOLD -> GOOD
+            score >= ScoreThreshold.GOOD -> GOOD
             score >= 50 -> MILD
             score >= 30 -> MODERATE
             else -> SEVERE

@@ -2,7 +2,7 @@ import SwiftUI
 
 /// A circle with someone's initials ("MW"). Decorative: the row it sits in already reads the name.
 struct InitialsAvatar: View {
-    @Environment(\.roleTheme) private var theme
+    @Environment(\.flowTheme) private var theme
     let name: String
     @ScaledMetric(relativeTo: .headline) private var size: CGFloat = 44
 

@@ -5,13 +5,13 @@ struct LovedOnesView: View {
 
     var body: some View {
         FlowScreen(errorMessage: viewModel.errorMessage) {
-            GroupedList(items: viewModel.lovedOnes) { adult in
-                Button { viewModel.select(adult) } label: {
-                    PersonRow(name: adult.name, subtitle: viewModel.subtitle(for: adult), score: adult.latestScore,
+            GroupedList(items: viewModel.lovedOnes) { person in
+                Button { viewModel.select(person) } label: {
+                    PersonRow(name: person.name, subtitle: viewModel.subtitle(for: person), score: person.lastCheckIn?.score,
                               showsChevron: true)
                 }
                 .buttonStyle(.plain)
-                .accessibilityIdentifier("lovedOnes.row.\(adult.id)")
+                .accessibilityIdentifier("lovedOnes.row.\(person.id)")
             }
         } actions: {
             EmptyView()

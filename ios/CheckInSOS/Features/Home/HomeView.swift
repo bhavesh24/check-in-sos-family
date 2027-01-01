@@ -1,4 +1,3 @@
-import Domain
 import SwiftUI
 
 struct HomeView: View {
@@ -13,8 +12,8 @@ struct HomeView: View {
             VStack(spacing: 12) {
                 ForEach(viewModel.options) { option in
                     RoleCard(title: option.title, description: option.description,
-                             systemImage: option.role.systemImage, tint: Theme.color(for: option.role)) {
-                        viewModel.select(option.role)
+                             systemImage: option.flow.systemImage, tint: Theme.color(for: option.flow)) {
+                        viewModel.select(option.flow)
                     }
                     .accessibilityIdentifier(option.id)
                 }
@@ -26,11 +25,11 @@ struct HomeView: View {
     }
 }
 
-private extension Role {
+private extension AppFlow {
     var systemImage: String {
         switch self {
-        case .olderAdult: "person.fill.checkmark"
-        case .family: "person.2.fill"
+        case .aboutMe: "person.fill.checkmark"
+        case .lovedOnes: "person.2.fill"
         }
     }
 }

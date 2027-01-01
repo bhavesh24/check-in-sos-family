@@ -23,16 +23,17 @@ This file holds what you need day to day.
 
 Rules:
 - Domain never imports UI frameworks or the Data layer. Repositories are protocols/interfaces in Domain, and Data implements them.
-- **Use cases do one action each** (`SubmitAssessment`, `GetLovedOnes`, `GetLovedOneStatus`, `GetScoreHistory`, `GetTimeline`).
+- **Use cases do one action each** (`SubmitCheckIn`, `GetLovedOnes`, `GetLovedOneStatus`, `GetTimeline`).
   - Swift calls them with `callAsFunction`; Kotlin uses `operator fun invoke`.
   - Repositories and use cases are `async throws` on iOS and `suspend` on Android.
 - **Domain services:**
-  - `ScoreCalculator`: a **placeholder** formula (Good+Pleasant = 76, Ill+Anxious = 38; ≥70 is good).
+  - `ScoreThreshold`: 70 and above is good. It only chooses colours and copy; the server works out scores and alerts.
   - `TimeProvider`: an injectable clock. On iOS it isn't called `Clock`, which would clash with Swift's protocol.
 - **Errors:** `DomainError` (Swift) and `DomainException` (Kotlin), each with `notFound`.
-- **Data:** `MockDataSource` is an in-memory store (a Swift `actor`; a Kotlin class guarded by a `Mutex`) seeded from `MockFixtures`.
+- **Data:** `MockDataSource` is an in-memory store (a Swift `actor`; a Kotlin class) that stands in for the server, seeded from `MockFixtures`.
+  - `ScoreCalculator` lives here: a **placeholder** formula (Good+Pleasant = 76, Ill+Anxious = 38).
   - `MockFixtures.fixedNow` / `FIXED_NOW` = 2026-01-15T09:00:00Z.
-  - The current older adult is `oa-1`.
+  - The people the user follows are `p-1` to `p-3`.
 - **Presentation:**
   - One View + ViewModel per screen.
   - On iOS, ViewModels are `@MainActor @Observable` and Views hold them in `@State var viewModel`.
@@ -51,7 +52,7 @@ Rules:
   - Test mode uses fresh mock data and `FixedTimeProvider(fixedNow)`. On iOS that's the `-ui-testing` launch argument; on Android it's a test `AppContainer`.
 - **UI conventions:** every interactive element gets the test ID listed in `docs/screens.md`, via `accessibilityIdentifier` on iOS and `Modifier.testTag` on Android.
   - UI tests use robot (page-object) helpers.
-  - Flow themes: each flow takes its Home card's role colour (`docs/screens.md`, "Flow themes"). iOS applies `.roleTheme(route.role)` in `RootView` and components read `@Environment(\.roleTheme)`; Android wraps each destination in `RoleTheme(role)` (`themed<Route>(role)` in `AppNavHost`) and components read `AppTheme.colors`. Never use a static teal `primary` in a component.
+  - Flow themes: each screen belongs to an `AppFlow`, "About me" (teal) or "Loved ones" (purple), and takes its colours (`docs/screens.md`, "Flow themes"). iOS applies `.flowTheme(route.flow)` in `RootView` and components read `@Environment(\.flowTheme)`; Android wraps each destination in `FlowTheme(flow)` (`themed<Route>(flow)` in `AppNavHost`) and components read `AppTheme.colors`. Never use a static teal `primary` in a component.
   - The app must **never** dial an emergency number; it only mentions them in text.
   - iOS XCUITest gotchas, all handled in `CheckInSOSUITests/Robots/Robot.swift`:
     - Choices hidden under the pinned action bar must be scrolled clear first (`tapAboveBar`).

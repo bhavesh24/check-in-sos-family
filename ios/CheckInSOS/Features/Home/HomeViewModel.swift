@@ -1,40 +1,47 @@
-import Domain
 import Observation
 
-/// Role picker — the demo entry point.
+/// AppFlow picker — the demo entry point.
 @MainActor @Observable
 final class HomeViewModel {
     struct Option: Identifiable, Equatable {
-        let role: Role
+        let flow: AppFlow
         let title: String
         let description: String
-        var id: String { "home.role.\(role.rawValue)" }
+        let id: String
     }
 
     /// In the order shown on screen.
-    let options: [Option] = Role.allCases.map {
-        Option(role: $0, title: HomeViewModel.title(for: $0), description: HomeViewModel.description(for: $0))
+    let options: [Option] = AppFlow.allCases.map {
+        Option(flow: $0, title: HomeViewModel.title(for: $0), description: HomeViewModel.description(for: $0),
+               id: HomeViewModel.testID(for: $0))
     }
 
-    private let onSelect: (Role) -> Void
+    private let onSelect: (AppFlow) -> Void
 
-    init(onSelect: @escaping (Role) -> Void) {
+    init(onSelect: @escaping (AppFlow) -> Void) {
         self.onSelect = onSelect
     }
 
-    func select(_ role: Role) { onSelect(role) }
+    func select(_ flow: AppFlow) { onSelect(flow) }
 
-    static func title(for role: Role) -> String {
-        switch role {
-        case .olderAdult: "Old age adult"
-        case .family: "Concerned family"
+    static func testID(for flow: AppFlow) -> String {
+        switch flow {
+        case .aboutMe: "home.role.olderAdult"
+        case .lovedOnes: "home.role.family"
         }
     }
 
-    static func description(for role: Role) -> String {
-        switch role {
-        case .olderAdult: "Do your daily check-in"
-        case .family: "See how your loved ones are doing"
+    static func title(for flow: AppFlow) -> String {
+        switch flow {
+        case .aboutMe: "Old age adult"
+        case .lovedOnes: "Concerned family"
+        }
+    }
+
+    static func description(for flow: AppFlow) -> String {
+        switch flow {
+        case .aboutMe: "Do your daily check-in"
+        case .lovedOnes: "See how your loved ones are doing"
         }
     }
 }

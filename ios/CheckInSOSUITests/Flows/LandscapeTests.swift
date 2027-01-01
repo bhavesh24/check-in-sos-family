@@ -23,7 +23,7 @@ final class LandscapeTests: UITestCase {
     func testFamilyInLandscape() {
         let robot = home.chooseFamily().assertLovedOnesShown()
         robot.audit()
-        robot.openStatus("oa-2", name: "Arthur Patel").audit(ignoringCutByBar: true)
+        robot.openStatus("p-2", name: "Arthur Patel").audit(ignoringCutByBar: true)
         robot.openTimeline().audit()
     }
 
