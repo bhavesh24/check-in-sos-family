@@ -153,7 +153,9 @@ class Robot {
         audit(ignoringCutByBar: true, file: file, line: line)
         app.scrollViews.firstMatch.swipeUp(velocity: .fast)
         app.scrollViews.firstMatch.swipeUp(velocity: .fast)
-        let edge = app.navigationBars.firstMatch.frame.maxY
+        // iOS 26 also fades out what is just below the bar (up to about 20 pt). Those elements are in full view at the
+        // top, where the audit above has checked their contrast.
+        let edge = app.navigationBars.firstMatch.frame.maxY + 20
         do {
             // The Dynamic Type check rescales the text, which leaves content that is scrolled to the end 15-18 pt lower.
             // Some simulators measure contrast after that, in the wrong place, so check contrast first, on its own.
