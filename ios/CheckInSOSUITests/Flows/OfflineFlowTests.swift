@@ -19,6 +19,45 @@ final class OfflineFlowTests: UITestCase {
         robot.assertTimeline(["You were alerted: missed check-in, Today, 03:00"])
     }
 
+    func testAnErrorScrollsIntoView() {
+        let robot = home.openLovedOnes()
+        robot.retryAfterOffline()
+        robot.tap("lovedOnes.row.p-1")
+        robot.retryAfterOffline()
+        robot.tap("status.missedAfter") // without the robot's scrolling
+        robot.tap("status.missedAfter.6")
+        robot.assertScrolledIntoView("error.message")
+
+        app.scrollViews.firstMatch.swipeDown(velocity: .fast)
+        robot.stopFollowing("Margaret Wilson") // the same message again
+        robot.assertScrolledIntoView("error.message")
+    }
+
+    func testAddingHoursAndStoppingCanBeSentAgain() {
+        let offline = "Can't connect. Check your internet and try again."
+        let robot = home.openLovedOnes()
+        robot.retryAfterOffline()
+        robot.add(code: "ABCDE-12345")
+        robot.assertLabel("error.message", offline)
+        XCTAssertEqual(robot.element("redeem.code").value as? String, "ABCDE-12345")
+        robot.tap("redeem.submit")
+        robot.retryAfterOffline() // Joan's status
+        robot.assertTitle("Joan Price")
+
+        robot.chooseMissedAfter(6)
+        robot.assertLabel("error.message", offline)
+        robot.assertMissing("error.retry")
+        robot.assertMissedAfter(24)
+        robot.chooseMissedAfter(6)
+        robot.assertMissedAfter(6)
+
+        robot.stopFollowing("Joan Price")
+        robot.assertLabel("error.message", offline)
+        robot.stopFollowing("Joan Price")
+        robot.assertLovedOnesShown()
+        robot.assertMissing("lovedOnes.row.p-4")
+    }
+
     func testTryAgainInMyFamily() {
         let robot = home.openMyFamily()
         robot.assertMissing("family.empty")

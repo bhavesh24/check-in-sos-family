@@ -9,7 +9,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -29,11 +28,12 @@ import uk.checkinsos.app.designsystem.Dimens
 import uk.checkinsos.app.designsystem.FlowScreen
 import uk.checkinsos.app.designsystem.PrimaryButton
 import uk.checkinsos.app.designsystem.SecondaryButton
+import uk.checkinsos.app.feature.shared.LoadOnAppear
 
 @Composable
 fun InviteScreen(viewModel: InviteViewModel, onBack: () -> Unit, onShare: (String) -> Unit) {
     val state by viewModel.state.collectAsStateWithLifecycle()
-    LaunchedEffect(Unit) { viewModel.load() }
+    LoadOnAppear(viewModel::load)
     InviteContent(state, onBack, onRetry = viewModel::load, onShare = { onShare(state.shareText) }, onAnother = viewModel::makeAnother)
 }
 
@@ -45,6 +45,7 @@ fun InviteContent(state: InviteUiState, onBack: () -> Unit, onRetry: () -> Unit,
         onBack = onBack,
         isLoading = state.isLoading,
         errorMessage = state.errorMessage,
+        errorCount = state.errorCount,
         onRetry = onRetry.takeIf { state.canRetry },
         actions = {
             PrimaryButton("Share code", "invite.share", onClick = onShare, enabled = state.canUseButtons)

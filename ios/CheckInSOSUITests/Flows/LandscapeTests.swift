@@ -28,9 +28,18 @@ final class LandscapeTests: UITestCase {
 
     func testLovedOnesInLandscape() {
         let robot = home.openLovedOnes().assertLovedOnesShown()
-        robot.audit()
+        robot.auditTopAndEnd()
         robot.openStatus("p-2", name: "Arthur Patel").audit(ignoringCutByBar: true)
-        robot.openTimeline().audit()
+        robot.openTimeline()
+        robot.assertOnScreen("timeline.event.11") // opens at the newest
+        robot.assertOnScreen("timeline.event.0", false)
+        robot.audit()
+    }
+
+    func testACodeErrorScrollsIntoView() {
+        let robot = home.openLovedOnes()
+        robot.add(code: "WRONG") // the keyboard would leave almost no room, so Add closes it
+        robot.assertScrolledIntoView("redeem.error")
     }
 
     func testRotatingKeepsState() {

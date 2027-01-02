@@ -64,6 +64,7 @@ fun CheckInContent(
         step = state.step,
         totalSteps = state.totalSteps,
         errorMessage = state.errorMessage,
+        errorCount = state.errorCount,
         actions = { PrimaryButton("Submit", "checkIn.submit", onClick = onSubmit, enabled = state.canSubmit) },
     ) {
         Section("How do you feel physically?") {

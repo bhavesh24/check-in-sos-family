@@ -11,6 +11,7 @@ import uk.checkinsos.domain.model.LovedOneStatus
 import uk.checkinsos.domain.model.ScoreRecord
 import uk.checkinsos.domain.model.TimelineEvent
 import uk.checkinsos.domain.model.TimelineEventKind
+import uk.checkinsos.domain.model.TimelinePage
 import uk.checkinsos.domain.service.ScoreThreshold
 import java.time.Duration
 import java.time.Instant
@@ -21,20 +22,23 @@ import java.util.UUID
  *
  * @param now reference time the seeded check-ins are relative to.
  * @param offlineFirstTry for UI tests: each kind of request fails once, then works.
+ * @param timelinePageSize the most events in one answer.
  */
 class MockDataSource(
     private val now: Instant = MockFixtures.FIXED_NOW,
     private val offlineFirstTry: Boolean = false,
+    private val timelinePageSize: Int = 50,
 ) {
     private val tried = mutableSetOf<String>()
-    private val statuses = MockFixtures.lovedOnes.map { person ->
+    private var statuses = MockFixtures.lovedOnes.map { person ->
         val scores = person.scoreRecords()
-        LovedOneStatus(LovedOne(person.id, person.name, scores.lastOrNull()), scores)
+        LovedOneStatus(LovedOne(person.id, person.name, scores.lastOrNull(), missedAfterHours = 24), scores)
     }
     private var members = MockFixtures.family.map { FamilyMember(it.linkId, it.name, now.minus(Duration.ofDays(it.daysAgo))) }
     private val checkIns = mutableMapOf<UUID, CheckInResult>()
     private var invitesMade = 0
-    private val events = MockFixtures.lovedOnes.associate { it.id to it.timeline() }
+    private var joanAdded = false
+    private val events = MockFixtures.lovedOnes.associate { it.id to it.timeline() }.toMutableMap()
 
     private fun connect(request: String) {
         if (offlineFirstTry && tried.add(request)) throw DomainException.Offline()
@@ -50,9 +54,48 @@ class MockDataSource(
         return statuses.firstOrNull { it.lovedOne.id == personId } ?: throw DomainException.NotFound(personId)
     }
 
-    fun timeline(personId: String): List<TimelineEvent> {
-        connect("timeline")
-        return events[personId] ?: throw DomainException.NotFound(personId)
+    fun timeline(personId: String, before: String?): TimelinePage {
+        connect(if (before == null) "timeline" else "earlier timeline")
+        val all = events[personId] ?: throw DomainException.NotFound(personId)
+        val end = all.indexOfFirst { it.id == before }.takeIf { it >= 0 } ?: all.size
+        val start = maxOf(0, end - timelinePageSize)
+        return TimelinePage(all.subList(start, end), before = if (start > 0) all[start].id else null)
+    }
+
+    /** Joan's code works once. The user's own codes and any others are refused. */
+    fun follow(code: String): String {
+        connect("follow")
+        val joan = MockFixtures.joan
+        val normalised = normalise(code)
+        if (MockFixtures.inviteCodes.any { normalise(it) == normalised }) throw DomainException.OwnInvite()
+        if (normalised != normalise(joan.code) || joanAdded) throw DomainException.InviteNotFound()
+        joanAdded = true
+        statuses = statuses + LovedOneStatus(LovedOne(joan.id, joan.name, null, missedAfterHours = 24), emptyList())
+        events[joan.id] = emptyList()
+        return joan.id
+    }
+
+    /** Like the server: case, spaces and dashes don't matter, and O, I and L are read as 0, 1 and 1. */
+    private fun normalise(code: String): String =
+        code.uppercase().filterNot { it == ' ' || it == '-' }.replace('O', '0').replace('I', '1').replace('L', '1')
+
+    fun setMissedAfter(personId: String, hours: Int) {
+        connect("setMissedAfter")
+        requireFollowed(personId)
+        statuses = statuses.map {
+            if (it.lovedOne.id == personId) it.copy(lovedOne = it.lovedOne.copy(missedAfterHours = hours)) else it
+        }
+    }
+
+    fun stopFollowing(personId: String) {
+        connect("stopFollowing")
+        requireFollowed(personId)
+        statuses = statuses.filterNot { it.lovedOne.id == personId }
+        events -= personId
+    }
+
+    private fun requireFollowed(personId: String) {
+        if (statuses.none { it.lovedOne.id == personId }) throw DomainException.NotFound(personId)
     }
 
     fun family(): List<FamilyMember> {

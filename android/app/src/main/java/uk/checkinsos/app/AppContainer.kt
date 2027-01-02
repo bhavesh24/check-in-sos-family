@@ -1,8 +1,9 @@
 package uk.checkinsos.app
 
-import uk.checkinsos.app.feature.family.lovedones.LovedOnesViewModel
-import uk.checkinsos.app.feature.family.status.StatusViewModel
-import uk.checkinsos.app.feature.family.timeline.TimelineViewModel
+import uk.checkinsos.app.feature.lovedones.add.AddLovedOneViewModel
+import uk.checkinsos.app.feature.lovedones.list.LovedOnesViewModel
+import uk.checkinsos.app.feature.lovedones.status.StatusViewModel
+import uk.checkinsos.app.feature.lovedones.timeline.TimelineViewModel
 import uk.checkinsos.app.feature.home.HomeViewModel
 import uk.checkinsos.app.feature.aboutme.checkin.CheckInViewModel
 import uk.checkinsos.app.feature.aboutme.invite.InviteViewModel
@@ -17,11 +18,14 @@ import uk.checkinsos.domain.service.FixedTimeProvider
 import uk.checkinsos.domain.service.SystemTimeProvider
 import uk.checkinsos.domain.service.TimeProvider
 import uk.checkinsos.domain.usecase.CreateInvite
+import uk.checkinsos.domain.usecase.FollowLovedOne
 import uk.checkinsos.domain.usecase.GetFamily
 import uk.checkinsos.domain.usecase.GetLovedOneStatus
 import uk.checkinsos.domain.usecase.GetLovedOnes
 import uk.checkinsos.domain.usecase.GetTimeline
 import uk.checkinsos.domain.usecase.RemoveFamilyMember
+import uk.checkinsos.domain.usecase.SetMissedAfter
+import uk.checkinsos.domain.usecase.StopFollowing
 import uk.checkinsos.domain.usecase.SubmitCheckIn
 import java.time.Instant
 import java.time.ZoneId
@@ -50,7 +54,8 @@ class AppContainer(
     fun makeInvite() = InviteViewModel(CreateInvite(family), time, zone)
 
     fun makeLovedOnes() = LovedOnesViewModel(GetLovedOnes(lovedOnes), time, zone)
-    fun makeStatus(personId: String) = StatusViewModel(personId, GetLovedOneStatus(lovedOnes), time, zone)
+    fun makeAddLovedOne() = AddLovedOneViewModel(FollowLovedOne(lovedOnes))
+    fun makeStatus(personId: String) = StatusViewModel(personId, GetLovedOneStatus(lovedOnes), SetMissedAfter(lovedOnes), StopFollowing(lovedOnes), time, zone)
     fun makeTimeline(personId: String) = TimelineViewModel(personId, GetTimeline(lovedOnes), time, zone)
 
     companion object {
@@ -61,10 +66,12 @@ class AppContainer(
 
         /**
          * UI tests: fresh mock data, the fixed clock, UTC times and the UK region, so every run is deterministic.
-         * With [offlineFirstTry], each kind of request fails once, then works.
+         * With [offlineFirstTry], each kind of request fails once, then works. With [smallPages], timelines come 5 events at a time.
          */
-        fun forTesting(offlineFirstTry: Boolean = false): AppContainer = AppContainer(
-            MockDataSource(MockFixtures.FIXED_NOW, offlineFirstTry), FixedTimeProvider(MockFixtures.FIXED_NOW), ZoneOffset.UTC,
+        fun forTesting(offlineFirstTry: Boolean = false, smallPages: Boolean = false): AppContainer = AppContainer(
+            MockDataSource(MockFixtures.FIXED_NOW, offlineFirstTry, timelinePageSize = if (smallPages) 5 else 50),
+            FixedTimeProvider(MockFixtures.FIXED_NOW),
+            ZoneOffset.UTC,
         ) { "GB" }
     }
 }

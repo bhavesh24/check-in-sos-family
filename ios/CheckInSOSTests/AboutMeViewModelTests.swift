@@ -26,17 +26,17 @@ import Testing
     @Test func unlinkedPersonPopsToTheListOnlyIfItIsOpen() {
         let router = AppRouter()
         router.path = [.lovedOnes, .status(personId: "p-1"), .timeline(personId: "p-1")]
-        router.popToLovedOnes()
+        router.popToLovedOnes(from: .timeline(personId: "p-1"))
         #expect(router.path == [.lovedOnes])
         router.popToRoot()
-        router.popToLovedOnes()
+        router.popToLovedOnes(from: .timeline(personId: "p-1"))
         #expect(router.path.isEmpty)
     }
 
     @Test func scoreTakesThePlaceOfTheCheckIn() {
         let router = AppRouter()
         router.push(.checkIn)
-        router.replaceTop(with: .score(score: 38, familyNotified: true))
+        router.replace(.checkIn, with: .score(score: 38, familyNotified: true))
         #expect(router.path == [.score(score: 38, familyNotified: true)]) // so Back goes Home
     }
 

@@ -1,9 +1,12 @@
 package uk.checkinsos.app.feature.shared
 
+import androidx.activity.compose.LocalActivity
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.Saver
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.lifecycle.ViewModel
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
@@ -30,6 +33,14 @@ object DisplayText {
 
     /** What `error.message` says about a failed request. */
     fun error(error: Exception): String = if (error is DomainException.Offline) OFFLINE_ERROR else GENERIC_ERROR
+
+    /** What `redeem.error` says when a code is refused, or null if something else went wrong. */
+    fun codeError(error: Exception): String? = when (error) {
+        is DomainException.InviteNotFound -> "That code doesn't work. Ask for a new one."
+        is DomainException.OwnInvite -> "That's your own code. Give it to a family member."
+        is DomainException.TooManyTries -> "Too many tries. Please wait 15 minutes."
+        else -> null
+    }
 
     /** "Score 76" / "No score yet" — list row subtitles. */
     fun score(score: Int?): String = if (score == null) "No score yet" else "Score $score"
@@ -92,4 +103,15 @@ abstract class FlowViewModel<S, E>(initial: S) : ViewModel() {
 fun <E> EventEffect(events: Flow<E>, onEvent: (E) -> Unit) {
     val handler by rememberUpdatedState(onEvent)
     LaunchedEffect(events) { events.collect { handler(it) } }
+}
+
+/**
+ * Calls [load] whenever the screen appears: when it opens, and on coming back to it. Rotating recreates the activity,
+ * but the ViewModel and what it shows are still there, so that doesn't load again (and can't clear an error message).
+ */
+@Composable
+fun LoadOnAppear(load: () -> Unit) {
+    val activity = LocalActivity.current
+    val isRotating = rememberSaveable(saver = Saver(save = { activity?.isChangingConfigurations == true }, restore = { it })) { false }
+    LaunchedEffect(Unit) { if (!isRotating) load() }
 }

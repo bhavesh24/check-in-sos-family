@@ -15,9 +15,9 @@ import Domain
     @Test func lovedOnesMatchTheSpec() async throws {
         #expect(ISO8601DateFormatter().string(from: now) == "2026-01-15T09:00:00Z")
         #expect(try await lovedOnes.lovedOnes() == [
-            LovedOne(id: "p-1", name: "Margaret Wilson", lastCheckIn: ScoreRecord(score: 76, date: ago(60))),
-            LovedOne(id: "p-2", name: "Arthur Patel", lastCheckIn: ScoreRecord(score: 38, date: ago(180))),
-            LovedOne(id: "p-3", name: "Edith Clarke", lastCheckIn: nil),
+            LovedOne(id: "p-1", name: "Margaret Wilson", lastCheckIn: ScoreRecord(score: 76, date: ago(60)), missedAfterHours: 24),
+            LovedOne(id: "p-2", name: "Arthur Patel", lastCheckIn: ScoreRecord(score: 38, date: ago(180)), missedAfterHours: 24),
+            LovedOne(id: "p-3", name: "Edith Clarke", lastCheckIn: nil, missedAfterHours: 24),
         ])
     }
 
@@ -31,9 +31,9 @@ import Domain
     }
 
     @Test func everyLowScoreHasAnAlertAtTheSameTime() async throws {
-        #expect(try await lovedOnes.timeline(personId: "p-1").map(\.kind) ==
+        #expect(try await lovedOnes.timeline(personId: "p-1", before: nil).events.map(\.kind) ==
                 [.score(72), .score(70), .score(74), .score(68), .lowScoreAlert, .score(73), .score(78), .score(76)])
-        let arthur = try await lovedOnes.timeline(personId: "p-2")
+        let arthur = try await lovedOnes.timeline(personId: "p-2", before: nil).events
         #expect(arthur.map(\.kind) == [
             .score(74), .score(71), .score(66), .lowScoreAlert, .score(60), .lowScoreAlert, .score(52), .lowScoreAlert,
             .score(45), .lowScoreAlert, .score(38), .lowScoreAlert,
@@ -43,14 +43,54 @@ import Domain
     }
 
     @Test func edithHasOneMissedCheckIn() async throws {
-        let events = try await lovedOnes.timeline(personId: "p-3")
+        let events = try await lovedOnes.timeline(personId: "p-3", before: nil).events
         #expect(events.map(\.kind) == [.missedCheckInAlert])
         #expect(events.map(\.date) == [ago(360)]) // 03:00, 24 hours after the link
     }
 
     @Test func peopleTheUserDoesNotFollowAreNotFound() async {
         await #expect(throws: DomainError.notFound("x")) { try await lovedOnes.status(personId: "x") }
-        await #expect(throws: DomainError.notFound("x")) { try await lovedOnes.timeline(personId: "x") }
+        await #expect(throws: DomainError.notFound("x")) { try await lovedOnes.timeline(personId: "x", before: nil) }
+        await #expect(throws: DomainError.notFound("x")) { try await lovedOnes.setMissedAfter(personId: "x", hours: 6) }
+        await #expect(throws: DomainError.notFound("x")) { try await lovedOnes.stopFollowing(personId: "x") }
+    }
+
+    @Test func aCodeFromJoanAddsHer() async throws {
+        #expect(try await lovedOnes.follow(code: "abcde i2345") == "p-4") // however it is typed
+        #expect(try await lovedOnes.lovedOnes().last
+            == LovedOne(id: "p-4", name: "Joan Price", lastCheckIn: nil, missedAfterHours: 24))
+        #expect(try await lovedOnes.status(personId: "p-4").recentScores.isEmpty)
+        #expect(try await lovedOnes.timeline(personId: "p-4", before: nil) == TimelinePage(events: [], before: nil))
+        await #expect(throws: DomainError.inviteNotFound) { try await lovedOnes.follow(code: "ABCDE-12345") } // works once
+        #expect(try await lovedOnes.lovedOnes().count == 4)
+    }
+
+    @Test func otherCodesAreRefused() async {
+        await #expect(throws: DomainError.ownInvite) { try await lovedOnes.follow(code: "7KQ2M-X9D4R") }
+        await #expect(throws: DomainError.ownInvite) { try await lovedOnes.follow(code: "3fht8w6pzn") }
+        await #expect(throws: DomainError.inviteNotFound) { try await lovedOnes.follow(code: "ABCDE-12346") }
+    }
+
+    @Test func missedCheckInHoursAreKeptForThatPerson() async throws {
+        try await lovedOnes.setMissedAfter(personId: "p-2", hours: 48)
+        #expect(try await lovedOnes.status(personId: "p-2").lovedOne.missedAfterHours == 48)
+        #expect(try await lovedOnes.lovedOnes().map(\.missedAfterHours) == [24, 48, 24])
+    }
+
+    @Test func stoppingRemovesThePerson() async throws {
+        try await lovedOnes.stopFollowing(personId: "p-1")
+        #expect(try await lovedOnes.lovedOnes().map(\.id) == ["p-2", "p-3"])
+        await #expect(throws: DomainError.notFound("p-1")) { try await lovedOnes.timeline(personId: "p-1", before: nil) }
+    }
+
+    @Test func smallPagesGoBackToTheFirstEvent() async throws {
+        let lovedOnes = LovedOneRepositoryImpl(source: MockDataSource(timelinePageSize: 5))
+        var pages: [TimelinePage] = [try await lovedOnes.timeline(personId: "p-2", before: nil)]
+        while let before = pages.last?.before, pages.count < 9 {
+            pages.append(try await lovedOnes.timeline(personId: "p-2", before: before))
+        }
+        #expect(pages.map(\.events.count) == [5, 5, 2])
+        #expect(pages.reversed().flatMap(\.events) == (try await self.lovedOnes.timeline(personId: "p-2", before: nil).events))
     }
 
     @Test func onlyALowCheckInTellsTheFamily() async throws {
@@ -101,7 +141,11 @@ import Domain
         let answers = CheckInAnswers(physical: .good, mood: .pleasant)
         await #expect(throws: DomainError.offline) { try await lovedOnes.lovedOnes() }
         await #expect(throws: DomainError.offline) { try await lovedOnes.status(personId: "p-1") }
-        await #expect(throws: DomainError.offline) { try await lovedOnes.timeline(personId: "p-1") }
+        await #expect(throws: DomainError.offline) { try await lovedOnes.timeline(personId: "p-1", before: nil) }
+        await #expect(throws: DomainError.offline) { try await lovedOnes.timeline(personId: "p-1", before: "x") }
+        await #expect(throws: DomainError.offline) { try await lovedOnes.follow(code: "ABCDE-12345") }
+        await #expect(throws: DomainError.offline) { try await lovedOnes.setMissedAfter(personId: "p-1", hours: 6) }
+        await #expect(throws: DomainError.offline) { try await lovedOnes.stopFollowing(personId: "p-1") }
         await #expect(throws: DomainError.offline) { try await checkIns.submit(answers, id: UUID()) }
         await #expect(throws: DomainError.offline) { try await family.family() }
         await #expect(throws: DomainError.offline) { try await family.remove(linkId: "l-1") }
@@ -109,7 +153,10 @@ import Domain
 
         #expect(try await lovedOnes.lovedOnes().count == 3)
         #expect(try await lovedOnes.status(personId: "p-1").recentScores.count == 7)
-        #expect(try await lovedOnes.timeline(personId: "p-1").count == 8)
+        #expect(try await lovedOnes.timeline(personId: "p-1", before: nil).events.count == 8)
+        #expect(try await lovedOnes.follow(code: "ABCDE-12345") == "p-4")
+        try await lovedOnes.setMissedAfter(personId: "p-1", hours: 6)
+        try await lovedOnes.stopFollowing(personId: "p-1")
         #expect(try await checkIns.submit(answers, id: UUID()).score == 76)
         #expect(try await family.family().count == 1)
         #expect(try await family.createInvite().code == "7KQ2M-X9D4R")

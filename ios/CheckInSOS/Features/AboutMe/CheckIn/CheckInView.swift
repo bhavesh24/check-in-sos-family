@@ -5,7 +5,7 @@ struct CheckInView: View {
     @State var viewModel: CheckInViewModel
 
     var body: some View {
-        FlowScreen(step: viewModel.step, totalSteps: viewModel.totalSteps, errorMessage: viewModel.errorMessage) {
+        FlowScreen(step: viewModel.step, totalSteps: viewModel.totalSteps, errorMessage: viewModel.errorMessage, errorCount: viewModel.errorCount) {
             section("How do you feel physically?") {
                 ChoiceGrid(items: PhysicalWellbeing.allCases) { option in
                     ChoiceTile(title: option.title, systemImage: option.systemImage,

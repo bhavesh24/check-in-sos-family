@@ -26,13 +26,17 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import uk.checkinsos.domain.model.TimelineEventKind
 
-/** One timeline event: an icon badge in the event's colour, the copy and when it happened. A line joins the badges. */
+/**
+ * One timeline event: an icon badge in the event's colour, the copy and when it happened. A line joins the badges.
+ * At large text sizes the time moves under the copy.
+ */
 @Composable
 fun TimelineRow(
     title: String,
@@ -66,11 +70,19 @@ fun TimelineRow(
                 Icon(kind.icon, contentDescription = null, tint = colors.onFlow, modifier = Modifier.size(20.dp))
             }
         }
-        Text(
-            title, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold, color = colors.text,
-            modifier = Modifier.weight(1f).padding(vertical = 10.dp),
-        )
-        Text(time, style = MaterialTheme.typography.bodyMedium, color = colors.secondaryText)
+        val titleText = @Composable { modifier: Modifier ->
+            Text(title, modifier, color = colors.text, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold)
+        }
+        val timeText = @Composable { Text(time, style = MaterialTheme.typography.bodyMedium, color = colors.secondaryText) }
+        if (LocalDensity.current.fontScale >= 1.5f) {
+            Column(Modifier.weight(1f).padding(vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                titleText(Modifier)
+                timeText()
+            }
+        } else {
+            titleText(Modifier.weight(1f).padding(vertical = 10.dp))
+            timeText()
+        }
     }
 }
 

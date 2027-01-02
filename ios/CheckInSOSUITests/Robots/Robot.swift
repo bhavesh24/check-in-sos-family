@@ -37,6 +37,13 @@ class Robot {
         return target
     }
 
+    /// Scrolls towards the top until `id` sits clear of the navigation bar, then returns it.
+    func scrollDownTo(_ id: String, file: StaticString = #filePath, line: UInt = #line) -> XCUIElement {
+        let target = waitFor(id, file: file, line: line), bar = app.navigationBars.firstMatch
+        for _ in 0..<6 where target.frame.minY < bar.frame.maxY { app.scrollViews.firstMatch.swipeDown(velocity: .slow) }
+        return target
+    }
+
     func tapAboveBar(_ id: String, barId: String, file: StaticString = #filePath, line: UInt = #line) {
         scrollIntoView(id, barId: barId, file: file, line: line).tap()
     }
@@ -52,6 +59,36 @@ class Robot {
 
     func assertLabel(_ id: String, _ expected: String, file: StaticString = #filePath, line: UInt = #line) {
         XCTAssertEqual(waitFor(id, file: file, line: line).label, expected, file: file, line: line)
+    }
+
+    /// Whether any of `id` is inside the window and below the navigation bar (elements scrolled away still exist).
+    func assertOnScreen(_ id: String, _ expected: Bool = true, file: StaticString = #filePath, line: UInt = #line) {
+        let frame = waitFor(id, file: file, line: line).frame
+        let shown = app.windows.firstMatch.frame.intersects(frame) && frame.maxY > app.navigationBars.firstMatch.frame.maxY
+        XCTAssertEqual(shown, expected, "'\(id)' on screen", file: file, line: line)
+    }
+
+    /// Where `id` is once scrolling has stopped, including any bounce.
+    func settledFrame(_ id: String) -> CGRect {
+        let target = element(id)
+        var last = target.frame
+        for _ in 0..<20 {
+            Thread.sleep(forTimeInterval: 0.2)
+            let now = target.frame
+            if now == last { break }
+            last = now
+        }
+        return last
+    }
+
+    /// Waits until all of `id` is between the navigation bar and the pinned action bar.
+    func assertScrolledIntoView(_ id: String, file: StaticString = #filePath, line: UInt = #line) {
+        let target = waitFor(id, file: file, line: line), top = app.navigationBars.firstMatch, bar = element("actionBar")
+        let inView = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in
+            target.frame.minY >= top.frame.maxY && target.frame.maxY <= bar.frame.minY
+        }, object: nil)
+        XCTAssertEqual(XCTWaiter.wait(for: [inView], timeout: 3), .completed,
+                       "'\(id)' at \(target.frame) isn't between \(top.frame) and \(bar.frame)", file: file, line: line)
     }
 
     func assertMissing(_ id: String, file: StaticString = #filePath, line: UInt = #line) {
@@ -89,7 +126,7 @@ class Robot {
     }
 
     /// Fails the test on any accessibility issue (contrast, hit size, Dynamic Type clipping, missing labels).
-    /// Pass `ignoringCutByBar` on short landscape screens: an element cut in half by the opaque pinned bar
+    /// Pass `ignoringCutByBar` on screens that scroll under the bar, such as short landscape ones: an element cut in half by the opaque pinned bar
     /// (`actionBar`) is sampled against the bar's pixels, so only that false contrast hit is ignored. Elements
     /// inside the bar, or wholly above or below its top edge, are still audited.
     func audit(ignoringCutByBar: Bool = false, file: StaticString = #filePath, line: UInt = #line) {
@@ -106,6 +143,29 @@ class Robot {
             }
         } catch {
             XCTFail("Accessibility audit failed: \(error)", file: file, line: line)
+        }
+    }
+
+    /// For content longer than the screen: audits it from the top, then scrolled to the end. An element cut in half by
+    /// the pinned bar at the top is whole at the end, and the other way round for the navigation bar, so each element
+    /// is audited in full once.
+    func auditTopAndEnd(file: StaticString = #filePath, line: UInt = #line) {
+        audit(ignoringCutByBar: true, file: file, line: line)
+        app.scrollViews.firstMatch.swipeUp(velocity: .fast)
+        app.scrollViews.firstMatch.swipeUp(velocity: .fast)
+        // iOS 26 also fades out what is just below the bar (up to about 20 pt). Those elements are in full view at the
+        // top, where the audit above has checked their contrast.
+        let edge = app.navigationBars.firstMatch.frame.maxY + 20
+        do {
+            // The Dynamic Type check rescales the text, which leaves content that is scrolled to the end 15-18 pt lower.
+            // Some simulators measure contrast after that, in the wrong place, so check contrast first, on its own.
+            try app.performAccessibilityAudit(for: .contrast) { issue in
+                guard let issueElement = issue.element else { return false }
+                return issueElement.frame.minY < edge
+            }
+            try app.performAccessibilityAudit(for: .all.subtracting(.contrast))
+        } catch {
+            XCTFail("Accessibility audit failed at the end: \(error)", file: file, line: line)
         }
     }
 

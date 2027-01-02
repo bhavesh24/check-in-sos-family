@@ -36,7 +36,7 @@ class CheckInViewModel(
                 setState { it.copy(isSubmitting = false) }
                 send(Event(result))
             } catch (e: Exception) {
-                setState { it.copy(isSubmitting = false, errorMessage = DisplayText.error(e)) }
+                setState { it.copy(isSubmitting = false, errorMessage = DisplayText.error(e), errorCount = it.errorCount + 1) }
             }
         }
     }

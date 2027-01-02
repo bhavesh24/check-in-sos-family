@@ -30,3 +30,6 @@ data class TimelineEvent(
     val date: Instant,
     val kind: TimelineEventKind,
 )
+
+/** Part of a timeline, oldest first. [before] asks for the events before these, and is null when there are none. */
+data class TimelinePage(val events: List<TimelineEvent>, val before: String?)

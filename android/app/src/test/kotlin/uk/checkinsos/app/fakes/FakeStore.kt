@@ -20,6 +20,7 @@ import uk.checkinsos.domain.model.LovedOne
 import uk.checkinsos.domain.model.LovedOneStatus
 import uk.checkinsos.domain.model.ScoreRecord
 import uk.checkinsos.domain.model.TimelineEvent
+import uk.checkinsos.domain.model.TimelinePage
 import uk.checkinsos.domain.repository.CheckInRepository
 import uk.checkinsos.domain.repository.FamilyRepository
 import uk.checkinsos.domain.repository.LovedOneRepository
@@ -34,16 +35,18 @@ class TestFailure : Exception("test failure")
 /** Someone with these check-ins, given oldest first as score to hours before [T0]. */
 fun person(id: String, name: String, vararg checkIns: Pair<Int, Long>): LovedOneStatus {
     val scores = checkIns.map { (score, hoursAgo) -> ScoreRecord(score, T0.minus(Duration.ofHours(hoursAgo))) }
-    return LovedOneStatus(LovedOne(id, name, scores.lastOrNull()), scores)
+    return LovedOneStatus(LovedOne(id, name, scores.lastOrNull(), missedAfterHours = 24), scores)
 }
 
 /** In-memory fake for every repository (test-only). Set [failure] to make every call throw it. */
 class FakeStore(
-    private val statuses: List<LovedOneStatus> = emptyList(),
-    private val events: Map<String, List<TimelineEvent>> = emptyMap(),
+    private var statuses: List<LovedOneStatus> = emptyList(),
+    var events: Map<String, List<TimelineEvent>> = emptyMap(),
     private val result: CheckInResult = CheckInResult(76, familyNotified = false),
     private var members: List<FamilyMember> = emptyList(),
+    private val pageSize: Int = 50,
 ) : LovedOneRepository, CheckInRepository, FamilyRepository {
+    val codes = mutableListOf<String>()
     val submitted = mutableListOf<CheckInAnswers>()
 
     /** The id of every check-in sent, including those that failed. */
@@ -62,10 +65,32 @@ class FakeStore(
 
     override suspend fun lovedOnes(): List<LovedOne> = statuses.map { it.lovedOne }.also { check() }
     override suspend fun status(personId: String): LovedOneStatus {
+        val status = statuses.firstOrNull { it.lovedOne.id == personId } // the answer is fixed when asked, however late it arrives
         check()
-        return statuses.firstOrNull { it.lovedOne.id == personId } ?: throw DomainException.NotFound(personId)
+        return status ?: throw DomainException.NotFound(personId)
     }
-    override suspend fun timeline(personId: String): List<TimelineEvent> = events[personId].orEmpty().also { check() }
+    override suspend fun timeline(personId: String, before: String?): TimelinePage {
+        check()
+        val all = events[personId].orEmpty()
+        val end = all.indexOfFirst { it.id == before }.takeIf { it >= 0 } ?: all.size
+        val start = maxOf(0, end - pageSize)
+        return TimelinePage(all.subList(start, end), before = if (start > 0) all[start].id else null)
+    }
+    override suspend fun follow(code: String): String {
+        check()
+        codes += code
+        return "p-4"
+    }
+    override suspend fun setMissedAfter(personId: String, hours: Int) {
+        check()
+        statuses = statuses.map {
+            if (it.lovedOne.id == personId) it.copy(lovedOne = it.lovedOne.copy(missedAfterHours = hours)) else it
+        }
+    }
+    override suspend fun stopFollowing(personId: String) {
+        check()
+        statuses = statuses.filterNot { it.lovedOne.id == personId }
+    }
     override suspend fun family(): List<FamilyMember> = members.also { check() }
     override suspend fun remove(linkId: String) {
         check()

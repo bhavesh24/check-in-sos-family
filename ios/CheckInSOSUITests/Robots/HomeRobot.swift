@@ -12,6 +12,6 @@ final class HomeRobot: Robot {
     }
 
     func openCheckIn() -> CheckInRobot { tap("home.checkIn"); return CheckInRobot(app) }
-    func openLovedOnes() -> FamilyRobot { tap("home.lovedOnes"); return FamilyRobot(app) }
+    func openLovedOnes() -> LovedOnesRobot { tap("home.lovedOnes"); return LovedOnesRobot(app) }
     func openMyFamily() -> MyFamilyRobot { tap("home.family"); return MyFamilyRobot(app) }
 }

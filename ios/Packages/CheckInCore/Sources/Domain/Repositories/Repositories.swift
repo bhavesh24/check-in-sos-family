@@ -5,8 +5,13 @@ public protocol LovedOneRepository: Sendable {
     /// In the order to show them.
     func lovedOnes() async throws -> [LovedOne]
     func status(personId: String) async throws -> LovedOneStatus
-    /// Check-ins, and the alerts the user got about them.
-    func timeline(personId: String) async throws -> [TimelineEvent]
+    /// Check-ins, and the alerts the user got about them: the latest ones, or those before `before`.
+    func timeline(personId: String, before: String?) async throws -> TimelinePage
+    /// Uses a family invite code. Returns the id of the person who made it.
+    func follow(code: String) async throws -> String
+    /// Only changes when this user is alerted.
+    func setMissedAfter(personId: String, hours: Int) async throws
+    func stopFollowing(personId: String) async throws
 }
 
 /// The user's own check-ins.

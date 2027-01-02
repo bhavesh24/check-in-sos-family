@@ -12,7 +12,7 @@ import SwiftUI
             StepProgress(step: 2, total: 4)
             ScoreNumeral(score: 76)
             ScoreRing(score: 76, band: .good)
-            RoleCard(title: "Concerned family", description: "See how your loved ones are doing",
+            RoleCard(title: "Loved ones", description: "See how your loved ones are doing",
                      systemImage: "person.2.fill", tint: Theme.color(for: .lovedOnes)) {}
             ChoiceGrid(items: ["Good", "Ill"]) { title in
                 ChoiceTile(title: title, systemImage: "star.fill", isSelected: title == "Good") {}

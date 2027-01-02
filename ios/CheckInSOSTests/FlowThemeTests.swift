@@ -6,8 +6,8 @@ import Testing
 @Suite struct FlowThemeTests {
     @Test func routesBelongToTheirFlow() {
         #expect([Route.checkIn, .score(score: 76, familyNotified: false), .family, .invite].allSatisfy { $0.flow == .aboutMe })
-        #expect([Route.lovedOnes, .status(personId: "p-1"), .timeline(personId: "p-1")].map(\.flow)
-            == [.lovedOnes, .lovedOnes, .lovedOnes])
+        #expect([Route.lovedOnes, .addLovedOne, .status(personId: "p-1"), .timeline(personId: "p-1")].map(\.flow)
+            == [.lovedOnes, .lovedOnes, .lovedOnes, .lovedOnes])
     }
 
     @Test func homeBadgeUsesTheFlowPrimary() {

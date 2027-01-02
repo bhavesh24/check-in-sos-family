@@ -126,17 +126,19 @@ Home ─► My family ─► Invite
 | My family | [`aboutme/myfamily`](src/main/java/uk/checkinsos/app/feature/aboutme/myfamily) | `GroupedList` of `FamilyMemberRow`; an `AlertDialog` asks before removing | `GetFamily`, `RemoveFamilyMember`; Invite family → `Routes.Invite` |
 | Invite | [`aboutme/invite`](src/main/java/uk/checkinsos/app/feature/aboutme/invite) | The code (spoken one character at a time), when it expires; Share code, Make another code | `CreateInvite`; Share code → the system share sheet, opened by `AppNavHost` |
 
-### 3.3 Family (purple)
+### 3.3 Loved ones (purple)
 
 ```
-Home ─► LovedOnes ─► Status ─► Timeline
+Home ─► LovedOnes ─┬─────────────────► Status ─► Timeline
+                   └─► Add a loved one ─► Status (in its place)
 ```
 
 | Screen | Package | Hierarchy | Use case → navigation |
 |---|---|---|---|
-| Loved ones | [`family/lovedones`](src/main/java/uk/checkinsos/app/feature/family/lovedones) | `GroupedList` of `PersonRow` | `GetLovedOnes`; tap a row → `Routes.Status(id)` |
-| Status | [`family/status`](src/main/java/uk/checkinsos/app/feature/family/status) | `ScoreRing` (or `ScoreNumeral` when there's no score) + last check-in label; `ScoreTrendChart`; Timeline button | `GetLovedOneStatus`; Timeline → `Routes.Timeline(id)` |
-| Timeline | [`family/timeline`](src/main/java/uk/checkinsos/app/feature/family/timeline) | `TimelineRow` list (coloured by severity); `MessageText` when empty | `GetTimeline` |
+| Loved ones | [`lovedones/list`](src/main/java/uk/checkinsos/app/feature/lovedones/list) | `GroupedList` of `PersonRow`, or `MessageText` when empty | `GetLovedOnes`; tap a row → `Routes.Status(id)`; Add a loved one → `Routes.AddLovedOne` |
+| Add a loved one | [`lovedones/add`](src/main/java/uk/checkinsos/app/feature/lovedones/add) | The code field, with what is wrong with the code under it | `FollowLovedOne` → `Routes.Status(id)` in its place |
+| Status | [`lovedones/status`](src/main/java/uk/checkinsos/app/feature/lovedones/status) | `ScoreRing` (or `ScoreNumeral` when there's no score) + last check-in label; `ScoreTrendChart`; missed check-in menu; Stop following, which asks first; Timeline button | `GetLovedOneStatus`, `SetMissedAfter`, `StopFollowing`; Timeline → `Routes.Timeline(id)`; stopped → back to Loved ones |
+| Timeline | [`lovedones/timeline`](src/main/java/uk/checkinsos/app/feature/lovedones/timeline) | `TimelineRow` list (coloured by severity), opening at the newest; Show earlier; `MessageText` when empty | `GetTimeline` |
 
 ### Shared presentation types — [`feature/shared`](src/main/java/uk/checkinsos/app/feature/shared)
 

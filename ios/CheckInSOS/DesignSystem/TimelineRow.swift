@@ -33,7 +33,7 @@ struct TimelineRow: View {
                 Text(time)
                     .font(.subheadline.monospacedDigit())
                     .foregroundStyle(Theme.secondaryText)
-                    .fixedSize()
+                    .fixedSize(horizontal: !dynamicTypeSize.isAccessibilitySize, vertical: true)
             }
         }
         .padding(.vertical, 10)

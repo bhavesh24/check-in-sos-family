@@ -1,7 +1,7 @@
 package uk.checkinsos.app.flows
 
 import org.junit.Test
-import uk.checkinsos.app.robots.FamilyRobot
+import uk.checkinsos.app.robots.LovedOnesRobot
 import uk.checkinsos.app.robots.HomeRobot
 import uk.checkinsos.app.robots.MyFamilyRobot
 
@@ -25,10 +25,13 @@ class NavigationTest : FlowTest() {
         robot.back(::HomeRobot).assertShown()
     }
 
-    @Test fun backFromFamilyScreens() {
+    @Test fun backFromLovedOnesScreens() {
         val robot = home.openLovedOnes().openStatus("p-1", "Margaret Wilson").openTimeline()
-        robot.back(::FamilyRobot).assertTitle("Margaret Wilson")
-        robot.back(::FamilyRobot).assertLovedOnesShown()
+        robot.back(::LovedOnesRobot).assertTitle("Margaret Wilson")
+        robot.back(::LovedOnesRobot).assertLovedOnesShown()
+        robot.tap("lovedOnes.add")
+        robot.assertTitle("Add a loved one")
+        robot.back(::LovedOnesRobot).assertLovedOnesShown()
         robot.back(::HomeRobot).assertShown()
     }
 

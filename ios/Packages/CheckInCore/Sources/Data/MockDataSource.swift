@@ -4,18 +4,21 @@ import Foundation
 /// Stands in for the server, seeded with `MockFixtures`. The API replaces it behind the same repositories.
 public actor MockDataSource {
     private let now: Date
-    private let statuses: [LovedOneStatus]
-    private let events: [String: [TimelineEvent]]
+    private var statuses: [LovedOneStatus]
+    private var events: [String: [TimelineEvent]]
     private let offlineFirstTry: Bool
     private var tried: Set<String> = []
     private var members: [FamilyMember]
     private var checkIns: [UUID: CheckInResult] = [:]
     private var invitesMade = 0
+    private var joanAdded = false
+    private let timelinePageSize: Int
 
     /// - Parameters:
     ///   - now: reference time the seeded check-ins are relative to.
     ///   - offlineFirstTry: for UI tests: each kind of request fails once, then works.
-    public init(now: Date = MockFixtures.fixedNow, offlineFirstTry: Bool = false) {
+    ///   - timelinePageSize: the most events in one answer.
+    public init(now: Date = MockFixtures.fixedNow, offlineFirstTry: Bool = false, timelinePageSize: Int = 50) {
         func date(_ minutesBefore: Int) -> Date { now.addingTimeInterval(-Double(minutesBefore) * 60) }
         var statuses: [LovedOneStatus] = []
         var events: [String: [TimelineEvent]] = [:]
@@ -25,7 +28,7 @@ public actor MockDataSource {
                 return ScoreRecord(score: score, date: date(person.checkInMinutesBefore + daysAgo * 24 * 60))
             }
             statuses.append(LovedOneStatus(
-                lovedOne: LovedOne(id: person.id, name: person.name, lastCheckIn: scores.last), recentScores: scores))
+                lovedOne: LovedOne(id: person.id, name: person.name, lastCheckIn: scores.last, missedAfterHours: 24), recentScores: scores))
 
             var kinds: [(TimelineEventKind, Date)] = []
             for record in scores {
@@ -42,6 +45,7 @@ public actor MockDataSource {
         self.statuses = statuses
         self.events = events
         self.offlineFirstTry = offlineFirstTry
+        self.timelinePageSize = timelinePageSize
     }
 
     private func connect(for request: String = #function) throws {
@@ -61,10 +65,54 @@ public actor MockDataSource {
         return status
     }
 
-    func timeline(personId: String) throws -> [TimelineEvent] {
-        try connect()
+    func timeline(personId: String, before: String?) throws -> TimelinePage {
+        try connect(for: before == nil ? "timeline" : "earlier timeline")
         guard let events = events[personId] else { throw DomainError.notFound(personId) }
-        return events
+        let end = events.firstIndex { $0.id == before } ?? events.count
+        let start = max(0, end - timelinePageSize)
+        return TimelinePage(events: Array(events[start..<end]), before: start > 0 ? events[start].id : nil)
+    }
+
+    /// Joan's code works once. The user's own codes and any others are refused.
+    func follow(code: String) throws -> String {
+        try connect()
+        let code = Self.normalised(code)
+        if MockFixtures.inviteCodes.map(Self.normalised).contains(code) { throw DomainError.ownInvite }
+        let joan = MockFixtures.joan
+        guard code == Self.normalised(joan.code), !joanAdded else { throw DomainError.inviteNotFound }
+        joanAdded = true
+        statuses.append(LovedOneStatus(
+            lovedOne: LovedOne(id: joan.id, name: joan.name, lastCheckIn: nil, missedAfterHours: 24), recentScores: []))
+        events[joan.id] = []
+        return joan.id
+    }
+
+    /// Like the server: case, spaces and dashes don't matter, and O, I and L are read as 0, 1 and 1.
+    private static func normalised(_ code: String) -> String {
+        String(code.uppercased().compactMap { character -> Character? in
+            switch character {
+            case " ", "-": nil
+            case "O": "0"
+            case "I", "L": "1"
+            default: character
+            }
+        })
+    }
+
+    func setMissedAfter(personId: String, hours: Int) throws {
+        try connect()
+        statuses[try index(of: personId)].lovedOne.missedAfterHours = hours
+    }
+
+    func stopFollowing(personId: String) throws {
+        try connect()
+        statuses.remove(at: try index(of: personId))
+        events[personId] = nil
+    }
+
+    private func index(of personId: String) throws -> Int {
+        guard let index = statuses.firstIndex(where: { $0.lovedOne.id == personId }) else { throw DomainError.notFound(personId) }
+        return index
     }
 
     func family() throws -> [FamilyMember] {

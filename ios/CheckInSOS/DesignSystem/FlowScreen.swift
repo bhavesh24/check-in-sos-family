@@ -7,12 +7,31 @@ struct FlowScreen<Content: View, Actions: View>: View {
     var totalSteps: Int?
     var isLoading = false
     var errorMessage: String?
+    /// How often something has failed. Each time, the error scrolls into view, even if it says the same as before.
+    var errorCount = 0
     /// Adds "Try again" under the error.
     var onRetry: (() async -> Void)?
     @ViewBuilder var content: Content
     @ViewBuilder var actions: Actions
 
     var body: some View {
+        ScrollViewReader { proxy in
+            scrollingContent
+                .onChange(of: errorCount) { proxy.scrollTo(errorScrollID) }
+        }
+        .safeAreaInset(edge: .bottom) {
+            if Actions.self != EmptyView.self {
+                VStack(spacing: 12) { actions }
+                    .padding(Theme.spacing)
+                    .background(Theme.background)
+                    .accessibilityElement(children: .contain)
+                    .accessibilityIdentifier("actionBar")
+            }
+        }
+        .background(Theme.background)
+    }
+
+    private var scrollingContent: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 24) {
                 if let step, let totalSteps {
@@ -27,28 +46,28 @@ struct FlowScreen<Content: View, Actions: View>: View {
                         .accessibilityIdentifier("loading")
                 }
                 if let errorMessage {
-                    ErrorBanner(message: errorMessage)
-                    if let onRetry {
-                        Button("Try again") { Task { await onRetry() } }
-                            .buttonStyle(.secondary)
-                            .accessibilityIdentifier("error.retry")
+                    VStack(alignment: .leading, spacing: 24) {
+                        ErrorBanner(message: errorMessage)
+                        if let onRetry {
+                            Button("Try again") { Task { await onRetry() } }
+                                .buttonStyle(.secondary)
+                                .accessibilityIdentifier("error.retry")
+                        }
                     }
+                    .scrolledToOnError()
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(Theme.spacing)
         }
-        .safeAreaInset(edge: .bottom) {
-            if Actions.self != EmptyView.self {
-                VStack(spacing: 12) { actions }
-                    .padding(Theme.spacing)
-                    .background(Theme.background)
-                    .accessibilityElement(children: .contain)
-                    .accessibilityIdentifier("actionBar")
-            }
-        }
-        .background(Theme.background)
     }
+}
+
+private let errorScrollID = "FlowScreen.error"
+
+extension View {
+    /// Marks the error that `FlowScreen` scrolls to. Only needed for errors a screen draws in its own content.
+    func scrolledToOnError() -> some View { id(errorScrollID) }
 }
 
 /// Normal copy that explains a screen.

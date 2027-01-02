@@ -23,8 +23,11 @@ data class Invite(val code: String, val expiresAt: Instant)
 /** One past check-in score, for the family's "last check-in" line and trend chart. */
 data class ScoreRecord(val score: Int, val date: Instant)
 
-/** Someone the user follows. [lastCheckIn] is null if they have never checked in. */
-data class LovedOne(val id: String, val name: String, val lastCheckIn: ScoreRecord?)
+/**
+ * Someone the user follows. [lastCheckIn] is null if they have never checked in.
+ * The user is alerted after [missedAfterHours] without a check-in. Each family member has their own.
+ */
+data class LovedOne(val id: String, val name: String, val lastCheckIn: ScoreRecord?, val missedAfterHours: Int)
 
 /** What Current status shows. [recentScores] are the last few check-in scores, oldest first, for the trend chart. */
 data class LovedOneStatus(val lovedOne: LovedOne, val recentScores: List<ScoreRecord>)

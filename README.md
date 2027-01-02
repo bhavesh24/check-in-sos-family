@@ -28,7 +28,7 @@ finished app is [`docs/screens.md`](docs/screens.md). Day-to-day working notes f
 |---|---|
 | Check in | Check-in (physical + mood) → Score. Below 70 it says whether family were told, and where to get urgent help |
 | My family | Who is told about you, and removing them → Invite, which makes a code to share |
-| Loved ones | Loved ones → Current status (score, last check-in and recent scores) → Timeline |
+| Loved ones | Loved ones → Current status (score, last check-in, recent scores, when to be told about a missed check-in, and stopping) → Timeline. Add a loved one takes the code they shared |
 
 Every screen has a back control. Multi-step flows show
 "Step N of M". Each screen takes the colour of its flow: teal for "About me" and purple for
@@ -39,13 +39,14 @@ scales with the system font size, and dark mode is supported.
 - **Data:** an in-memory `MockDataSource` seeded with three loved ones (Margaret Wilson 76, Arthur
   Patel 38, Edith Clarke with no score yet) and a week of check-ins and alerts, and one family member
   (Priya Shah). Your own check-in gets a score, but isn't added to any history yet. Invite codes can be made
-  and shared, but there is nowhere to enter one yet.
+  and shared. Entering `ABCDE-12345` adds a fourth loved one, Joan Price.
 - **Notifications:** none are sent. The alerts in the timelines are part of the mock data.
 - **Scoring:** the mock data scores check-ins with a **placeholder** formula. The backend will do this later.
   It reproduces the prototype's examples (Good + Pleasant = 76, Ill + Anxious = 38).
 - **Test mode:** fresh data, a fixed clock (2026-01-15 09:00 UTC), UTC times and the UK region. This is the
   `-ui-testing` launch argument on iOS and `AppContainer.forTesting()` on Android. Adding `-offline-first-try` or
-  `offlineFirstTry = true` makes each kind of request fail once, to test "Try again".
+  `offlineFirstTry = true` makes each kind of request fail once, to test "Try again", and `-small-pages` or `smallPages = true` gives timelines
+  5 events at a time.
 
 ## Repository layout
 
@@ -118,14 +119,15 @@ Every interactive element has the test ID listed in `docs/screens.md`. UI tests 
 | Screen tests from a fixed UI state | (covered by the UI tests) | Robolectric `ScreenContentTest` |
 | End-to-end flows per role, back navigation, step progress | XCUITest (`CheckInSOSUITests`) | `sharedTest` flows on Robolectric **and** the emulator |
 | Accessibility | `performAccessibilityAudit()` on every role's main screens | Accessibility Test Framework checks on every emulator action |
+| Largest text size | `LargestTextTests` | Robolectric `LargestTextTest`, with real fonts (JVM only) |
 | Landscape (portrait + landscape left/right supported) | `LandscapeTests`: flows and audits in landscape, rotation keeps state | Robolectric `LandscapeFlowTest` + `RotationTest` (JVM only) |
 
 Two **80% line-coverage gates** run on each platform. Neither threshold may be lowered silently.
 
 | Gate | iOS | Android | Current |
 |---|---|---|---|
-| Overall (all tests, all layers) | merged `All.xcresult` + `scripts/check_ios_coverage.py` | Kover `koverVerify` (merged `all` variant: `:domain`, `:data`, `:app` debug) | iOS 98.8% (app target only, see below), Android 97.5% |
-| UI tests only, presentation layer | `UITests.xcresult` + `--scope presentation` | JaCoCo `uiCoverageVerify` (emulator) | iOS 98.9%, Android 97.5% |
+| Overall (all tests, all layers) | merged `All.xcresult` + `scripts/check_ios_coverage.py` | Kover `koverVerify` (merged `all` variant: `:domain`, `:data`, `:app` debug) | iOS 98.9% (app target only, see below), Android 97.2% |
+| UI tests only, presentation layer | `UITests.xcresult` + `--scope presentation` | JaCoCo `uiCoverageVerify` (emulator) | iOS 99.3%, Android 97.4% |
 
 The merged iOS bundle does not report the `CheckInCore` package, so the iOS overall gate measures the app
 target only. Domain and Data are at 100% when measured with `swift test --enable-code-coverage`.

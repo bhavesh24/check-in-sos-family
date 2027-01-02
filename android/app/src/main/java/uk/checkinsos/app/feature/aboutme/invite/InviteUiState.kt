@@ -7,6 +7,8 @@ data class InviteUiState(
     val expiresText: String = "",
     val isMaking: Boolean = false,
     val errorMessage: String? = null,
+    /** Goes up with every failure, so the same message twice still scrolls into view. */
+    val errorCount: Int = 0,
 ) {
     /** Only while there is no code to show yet. */
     val isLoading: Boolean get() = isMaking && code == null

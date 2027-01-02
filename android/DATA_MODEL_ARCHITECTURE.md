@@ -43,7 +43,7 @@ All models are immutable `data class`es, `enum`s or sealed types in `domain/…/
 
 | Type | Fields | Notes |
 |---|---|---|
-| `LovedOne` | `id`, `name`, `lastCheckIn: ScoreRecord?` | Someone the user follows. `null` = never checked in. |
+| `LovedOne` | `id`, `name`, `lastCheckIn: ScoreRecord?`, `missedAfterHours` | Someone the user follows. `null` = never checked in. The user is alerted after that many hours without a check-in. |
 | `LovedOneStatus` | `lovedOne`, `recentScores` | What Current status shows. Scores are the last few, oldest first. |
 
 ### Family — [`Models.kt`](domain/src/main/kotlin/uk/checkinsos/domain/model/Models.kt)
@@ -66,6 +66,7 @@ All models are immutable `data class`es, `enum`s or sealed types in `domain/…/
 
 - `ScoreRecord(score, date)` — one past check-in, used for the family trend chart.
 - `TimelineEvent(id, date, kind)` — a check-in, or an alert the user got.
+- `TimelinePage(events, before)` — some of a timeline. `before` asks for the events before these; without it there are none.
 - `TimelineEventKind` is a sealed interface that owns its display copy (`title`) and `severity`
   (`TimelineSeverity.CRITICAL` / `OK`).
 
@@ -77,7 +78,7 @@ All models are immutable `data class`es, `enum`s or sealed types in `domain/…/
 
 ### Errors — [`Errors.kt`](domain/src/main/kotlin/uk/checkinsos/domain/model/Errors.kt)
 
-- `DomainException` (sealed, extends `Exception`): `NotFound(id)`, and `Offline` for no connection or no answer in time.
+- `DomainException` (sealed, extends `Exception`): `NotFound(id)`, `Offline` for no connection or no answer in time, and for codes `InviteNotFound`, `OwnInvite` and `TooManyTries`.
 
 ### Relationships
 
@@ -106,7 +107,7 @@ every method is `suspend`.
 
 | Interface | Operations |
 |---|---|
-| `LovedOneRepository` | `lovedOnes()`, `status(personId)`, `timeline(personId)` |
+| `LovedOneRepository` | `lovedOnes()`, `status(personId)`, `timeline(personId, before)`, `follow(code)`, `setMissedAfter(personId, hours)`, `stopFollowing(personId)` |
 | `CheckInRepository` | `submit(id, answers)` |
 | `FamilyRepository` | `family()`, `remove(linkId)`, `createInvite()` |
 
@@ -126,7 +127,10 @@ In [`CheckInUseCases.kt`](domain/src/main/kotlin/uk/checkinsos/domain/usecase/Ch
 | `CreateInvite` | Makes a new code. Earlier ones still work |
 | `GetLovedOnes` | Everyone the user follows |
 | `GetLovedOneStatus` | One loved one with their recent scores |
-| `GetTimeline` | Events, oldest first. Events at the same time keep their order, so a check-in comes before its alert |
+| `FollowLovedOne` | Starts following whoever made the code; returns their id |
+| `SetMissedAfter` | Changes how long without a check-in before the user is alerted |
+| `StopFollowing` | Stops following someone. Already stopped counts as stopped |
+| `GetTimeline` | One page of events, the newest unless `before` is given. Oldest first. Events at the same time keep their order, so a check-in comes before its alert |
 
 ---
 
@@ -136,7 +140,7 @@ In `data/src/main/kotlin/uk/checkinsos/data`.
 
 | File | Role |
 |---|---|
-| [`MockDataSource.kt`](data/src/main/kotlin/uk/checkinsos/data/MockDataSource.kt) | A class that stands in for the server, built from `MockFixtures`. Every score below 70 gets an alert at the same time. Throws `DomainException.NotFound` for unknown IDs. Alerts are only reported while there is family. A check-in's result is kept by its id, but it isn't added to any history yet. `offlineFirstTry` makes each kind of request fail once, for UI tests. |
+| [`MockDataSource.kt`](data/src/main/kotlin/uk/checkinsos/data/MockDataSource.kt) | A class that stands in for the server, built from `MockFixtures`. Every score below 70 gets an alert at the same time. Throws `DomainException.NotFound` for unknown IDs. Alerts are only reported while there is family. A check-in's result is kept by its id, but it isn't added to any history yet. `offlineFirstTry` makes each kind of request fail once and `timelinePageSize` (50) sets how many events come at a time, for UI tests. Codes work once, and capitals, spaces and dashes don't matter. |
 | [`ScoreCalculator.kt`](data/src/main/kotlin/uk/checkinsos/data/ScoreCalculator.kt) | **Placeholder formula**, used only by the mock data. Physical points (fine 50, good 38, ill 20, very sick 5) + mood points (happy 50, pleasant 38, anxious 18, depressed 5). Good+Pleasant = 76, Ill+Anxious = 38. |
 | [`Repositories.kt`](data/src/main/kotlin/uk/checkinsos/data/Repositories.kt) | `LovedOneRepositoryImpl`, `CheckInRepositoryImpl`, `FamilyRepositoryImpl`: thin classes that pass calls on to the data source. |
 | [`MockFixtures.kt`](data/src/main/kotlin/uk/checkinsos/data/MockFixtures.kt) | Seed data shared with iOS and `docs/screens.md`. |
@@ -150,6 +154,7 @@ In `data/src/main/kotlin/uk/checkinsos/data`.
 | `p-3` | Edith Clarke | none; missed check-in alert today at 03:00 | — |
 
 - Family: `l-1` Priya Shah, since 1 Jan 2026. Invite codes: `7KQ2M-X9D4R`, then `3FHT8-W6PZN`, each lasting a week.
+- Joan Price (`p-4`) has never checked in. Entering her code `ABCDE-12345` follows her.
 - `FIXED_NOW` = 2026-01-15T09:00:00Z. `MockDataSource(now)` places all seed times relative to `now`.
 
 ---
