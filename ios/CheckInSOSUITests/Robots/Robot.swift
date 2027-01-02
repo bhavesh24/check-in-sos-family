@@ -155,10 +155,13 @@ class Robot {
         app.scrollViews.firstMatch.swipeUp(velocity: .fast)
         let edge = app.navigationBars.firstMatch.frame.maxY
         do {
-            try app.performAccessibilityAudit { issue in
-                guard issue.auditType == .contrast, let issueElement = issue.element else { return false }
+            // The Dynamic Type check rescales the text, which leaves content that is scrolled to the end 15-18 pt lower.
+            // Some simulators measure contrast after that, in the wrong place, so check contrast first, on its own.
+            try app.performAccessibilityAudit(for: .contrast) { issue in
+                guard let issueElement = issue.element else { return false }
                 return issueElement.frame.minY < edge
             }
+            try app.performAccessibilityAudit(for: .all.subtracting(.contrast))
         } catch {
             XCTFail("Accessibility audit failed at the end: \(error)", file: file, line: line)
         }
